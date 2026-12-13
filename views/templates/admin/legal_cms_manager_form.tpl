@@ -35,6 +35,11 @@
         <p>
             {l s='For each of the topics below, indicate which of your CMS pages contains the required information:' mod='advancedeucompliance'}
         </p>
+        {if $shop_specific}
+            <div class="alert alert-info">
+                {l s='You are choosing pages for the selected shop or shop group only.' mod='advancedeucompliance'}
+            </div>
+        {/if}
         <br/>
         <div class="form-wrapper">
                 {foreach from=$cms_roles_assoc key=id_cms_role item=cms_role_assoc}

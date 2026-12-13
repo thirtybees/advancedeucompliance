@@ -14,8 +14,6 @@ $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_c5f29bb36f9158d
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_b305968eb47e25015e2cebf313f70842'] = 'Environmental notice';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_5fb4f05f62f9967052977077d783fc2d'] = 'Shipping and payment';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_3b528a3fe35bcd29ad2ab0e77fe01d4d'] = 'Could not install new hook';
-$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_cac77d4c7de337f13ad1e89a8cecbc7f'] = 'Delivery: 1 to 3 weeks';
-$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_eeb992239a8454067cd7a47bbf0df359'] = 'Delivery: 3 to 6 weeks';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_dce8bc104eff9adc2d0e580b008721ec'] = 'It is not possible to enable the "Advanced Checkout Page" as your theme is not compatible with this option.';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_cca40d516b6d8c0b9c0e8c88752f1710'] = '\'Revocation Terms within ToS\' label cannot be activated unless you associate "%s" role with a CMS Page.';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_169f26196195b1ba3e10dd34fda1e110'] = 'Shipping fees label cannot be activated unless you associate "%s" role with a CMS Page';
@@ -47,7 +45,6 @@ $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_f85a64cf43eb446
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_f32e9a020c62352cf6e76d11bec023ae'] = 'Display whether the shipping fees are included, next to the product price (\'Shipping included / excluded\').';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_a9db5438316b53034348d7f062353be3'] = 'If enabled, make sure the Shipping terms are associated with a CMS page below (Legal Content Management). The label will link to this content.';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_8c40a45ecb794a6599a72de4eb12eedc'] = 'Product weight label';
-$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_1baebea50e8acd4658ba2938ea8c20a9'] = 'Display the weight of a product (when information is available and product weighs more than 1 %s).';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_b9ce94c1da6a209c8abf065f519137c3'] = 'Decimals for product weight';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_6e93a6c4af0970a53ab3982a84932c46'] = 'Choose how many decimals to display for the product weight (e.g: 1 %s with 0 decimal, or 1.01 %s with 2 decimals)';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_a5571962864b29d86785fffc9069d5ca'] = 'This value must be positive.';
@@ -94,6 +91,40 @@ $_MODULE['<{advancedeucompliance}prestashop>hookoverridetosdisplay_5594dc635672f
 $_MODULE['<{advancedeucompliance}prestashop>hookoverridetosdisplay_8dcb551200cf41821db4d82a9487f5f1'] = 'I agree to the terms of service and to the terms of revocation and will adhere to them unconditionally';
 $_MODULE['<{advancedeucompliance}prestashop>hookoverridetosdisplay_34f1e293041593ba9867658178b3ec19'] = 'I agree to the terms of service and will adhere to them unconditionally. [1](Read the Terms of Service)[/1].';
 $_MODULE['<{advancedeucompliance}prestashop>hookoverridetosdisplay_5d98b28e551153416f32493f5dc27a1f'] = 'I agree that the digital products in my cart can not be returned or refunded due to the nature of such products.';
+$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_efe5fbdf0360818c4fcffeaf113ab188'] = 'Could not write file %s';
+$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_92bcf1444fbb8bd2512a58fc97a3ac68'] = 'Display the weight of a product (when information is available)';
+$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_1deb316aabca3b918cf9b0a84fdf2e35'] = 'Legal texts as PDF attachment';
+$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_70065a3bf4209bc11d9f2026b5ea48ae'] = 'Attach the legal texts to the emails as PDF files. When disabled, the texts are added at the bottom of the email.';
+$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_ec971c365ee5f98a35b325a51a4d1b9a'] = '-- Same page as for all shops --';
+$_MODULE['<{advancedeucompliance}prestashop>email_attachments_form_3d3ea242209f946cbe48009faaa4d0a9'] = 'The texts are sent as PDF files when "Legal texts as PDF attachment" is enabled under "Features".';
+$_MODULE['<{advancedeucompliance}prestashop>email_attachments_form_5665d235bd363ba176a6dff481ef8fee'] = 'These links are the same for all shops.';
+$_MODULE['<{advancedeucompliance}prestashop>legal_cms_manager_form_8ddb570e11bf3377223744514237d1f3'] = 'You are choosing pages for the selected shop or shop group only.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_e1ba155a9f2e8c3be94020eef32a0301'] = 'Manual';
+$_MODULE['<{advancedeucompliance}prestashop>manual_b1f94185833f144b49874df95b1f4563'] = 'What this module does';
+$_MODULE['<{advancedeucompliance}prestashop>manual_5744169564f7cdac1c0898d383b4fa90'] = 'It links your legal CMS pages to the checkout and to the emails of your shop, and it shows legal labels next to your prices.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_fe0e7e6742e915147b75434599a3ffbc'] = 'Send the terms with the order confirmation';
+$_MODULE['<{advancedeucompliance}prestashop>manual_fd5e27e39f86fb49e9883073cc0a9950'] = 'Create a CMS page for each legal text under Preferences > CMS and fill it in for every language and shop.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_dc9ab0fb8836478eace45fcf713e9bdc'] = 'Choose that page under "Legal content management" and save.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_f1dc913209a3402c1a3df982588d4d35'] = 'Tick the texts you want to send at "Order conf" under "Email content inclusion" and save.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_cb5b22930e3098c01cfd0cf6cfed30f4'] = 'Switch on "Legal texts as PDF attachment" under "Features".';
+$_MODULE['<{advancedeucompliance}prestashop>manual_cd5822fb61c0af791ba4f682e2d9f6a1'] = 'Place a test order and check the email.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_91b7c94630ef3c3be3bb4551cffae046'] = 'Which email to choose';
+$_MODULE['<{advancedeucompliance}prestashop>manual_b038a43dc94f573e8cb804c432db2fca'] = 'Use the order confirmation. The invoice email can come later, or not at all. The customer must also be able to read and save the terms before ordering, so keep the terms checkbox in the checkout switched on.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_5b962ea37a1871ee1c74aad59558203a'] = 'For consumers, also link the revocation terms and the revocation form.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_ddf278eb4c340d5b029b83c25fda5697'] = 'How the PDF is made';
+$_MODULE['<{advancedeucompliance}prestashop>manual_0107cdebecb5b6af89d45fc01de731e2'] = 'Each linked page becomes one PDF file, next to the invoice if there is one.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_2b83ac966262a6df5a671025e225c1d8'] = 'The PDF is made from the CMS page when the email is sent, so a change applies to the next order.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_9b222fa433bdd60920c0a67cbfa832e1'] = 'Images in the page are left out of the PDF. Text, lists and tables are kept.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_38c9485cee3802aa9c1c117fdd8fe815'] = 'If a PDF cannot be made, the text is added at the bottom of the email and a warning is logged.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_3a08e2e340ab29fd9263af48193cbf8e'] = 'Languages';
+$_MODULE['<{advancedeucompliance}prestashop>manual_d88e183e1dc3f2c9255c792d606b5476'] = 'The customer gets the text in the language of the email. If the page is empty in that language, the default language of the shop is used. If that is empty too, the email is sent without the text and a warning is logged.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_c103bafd6451f1f08200bebff539606f'] = 'Multistore';
+$_MODULE['<{advancedeucompliance}prestashop>manual_8da9148147bafdd1c0df64216e7c004d'] = 'Open this page for "All shops" to choose the pages for every shop.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_0aeb8508a775459a3ec9ed2ca1736bd2'] = 'Open it for one shop or shop group to choose a different page there.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_94a3a55d9bd8b74952b556165405d881'] = 'The text, logo and language always come from the shop of the order.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_b4b9284d38f74879e325865c245449b5'] = 'The PDF option can be set per shop. The links between texts and emails are the same for all shops.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_7dadd2a40e4e22f3f642fc1895343e08'] = 'Good to know';
+$_MODULE['<{advancedeucompliance}prestashop>manual_9e0af400c5a7d3669d6fe5d917c724fd'] = 'This module helps you to send the right texts. It does not check whether your texts are legally correct.';
 
 
 return $_MODULE;

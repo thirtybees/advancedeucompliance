@@ -7,8 +7,6 @@ $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_d602cd3160dcb3b
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_a0445c0b106a1b48b719fc6fd5a734e9'] = 'Das Modul hilft europäischen Händlern, ihren Shop rechtssicher zu machen.';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_bb8956c67b82c7444a80c6b2433dd8b4'] = 'Soll dieses Modul wirklich deinstalliert werden?';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_3b528a3fe35bcd29ad2ab0e77fe01d4d'] = 'Neuer Hook konnte nicht installiert werden';
-$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_cac77d4c7de337f13ad1e89a8cecbc7f'] = 'Lieferzeit: 1-2 Werktage';
-$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_eeb992239a8454067cd7a47bbf0df359'] = 'Lieferzeit: 7-10 Werktage';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_f4a0d7cb0cd45214c8ca5912c970de13'] = 'inkl. MwSt.';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_befcac0f9644a7abee43e69f49252ac4'] = 'zzgl. MwSt.';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_272c87c1b60ba25f293fab358ba94a39'] = 'Um fortzufahren, müssen Sie unseren Allgemeinen Geschäftsbedingungen zustimmen!';
@@ -48,7 +46,6 @@ $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_f85a64cf43eb446
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_f32e9a020c62352cf6e76d11bec023ae'] = 'Zeigt zusätzlich zur Preisangabe einen Hinweis auf die Versandkosten an.';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_a9db5438316b53034348d7f062353be3'] = 'Falls aktiviert, müssen die Versandkosten mit einer CMS-Seite weiter unten (Verwaltung rechtskonformer Inhalte) verknüpft werden. Das Label wird auf diesen Inhalt verlinken.';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_8c40a45ecb794a6599a72de4eb12eedc'] = 'Anzeige Gewicht';
-$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_1baebea50e8acd4658ba2938ea8c20a9'] = 'Produktgewicht anzeigen (wenn die Information verfügbar ist und das Produktgewicht 1 %s übersteigt).';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_b9ce94c1da6a209c8abf065f519137c3'] = 'Dezimalstellen Gewicht';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_6e93a6c4af0970a53ab3982a84932c46'] = 'Auswahl der Dezimalstellen der Gewichtsangabe (z.B.  1 %s für 0 Dezimalstellen, 1.01 %s für zwei Dezimalstellen)';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_a5571962864b29d86785fffc9069d5ca'] = 'Wert darf nicht negativ sein.';
@@ -94,6 +91,40 @@ $_MODULE['<{advancedeucompliance}prestashop>hookoverridetosdisplay_5594dc635672f
 $_MODULE['<{advancedeucompliance}prestashop>hookoverridetosdisplay_8dcb551200cf41821db4d82a9487f5f1'] = 'Ich habe die Allgemeinen Geschäftsbedingungen und das Widerrufsrecht zur Kenntnis genommen und stimme ihnen uneingeschränkt zu.';
 $_MODULE['<{advancedeucompliance}prestashop>hookoverridetosdisplay_34f1e293041593ba9867658178b3ec19'] = 'Ich habe die Allgemeinen Geschäftsbedingungen zur Kenntnis genommen und stimme uneingeschränkt zu. [1]Allgemeine Geschäftsbedingungen lesen [/1]';
 $_MODULE['<{advancedeucompliance}prestashop>hookoverridetosdisplay_5d98b28e551153416f32493f5dc27a1f'] = 'Mir ist bekannt, dass Download-Artikel weder zurückgesandt noch erstattet werden können.';
+$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_efe5fbdf0360818c4fcffeaf113ab188'] = 'Datei %s konnte nicht geschrieben werden';
+$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_92bcf1444fbb8bd2512a58fc97a3ac68'] = 'Produktgewicht anzeigen (wenn die Information verfügbar ist)';
+$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_1deb316aabca3b918cf9b0a84fdf2e35'] = 'Rechtstexte als PDF-Anhang';
+$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_70065a3bf4209bc11d9f2026b5ea48ae'] = 'Hängt die Rechtstexte als PDF-Dateien an die E-Mails an. Wenn deaktiviert, stehen die Texte am Ende der E-Mail.';
+$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_ec971c365ee5f98a35b325a51a4d1b9a'] = '-- Gleiche Seite wie für alle Shops --';
+$_MODULE['<{advancedeucompliance}prestashop>email_attachments_form_3d3ea242209f946cbe48009faaa4d0a9'] = 'Die Texte werden als PDF gesendet, wenn "Rechtstexte als PDF-Anhang" unter "Funktionen" aktiviert ist.';
+$_MODULE['<{advancedeucompliance}prestashop>email_attachments_form_5665d235bd363ba176a6dff481ef8fee'] = 'Diese Verknüpfungen gelten für alle Shops.';
+$_MODULE['<{advancedeucompliance}prestashop>legal_cms_manager_form_8ddb570e11bf3377223744514237d1f3'] = 'Sie wählen die Seiten nur für den ausgewählten Shop oder die ausgewählte Shopgruppe.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_e1ba155a9f2e8c3be94020eef32a0301'] = 'Anleitung';
+$_MODULE['<{advancedeucompliance}prestashop>manual_b1f94185833f144b49874df95b1f4563'] = 'Was dieses Modul macht';
+$_MODULE['<{advancedeucompliance}prestashop>manual_5744169564f7cdac1c0898d383b4fa90'] = 'Es verknüpft Ihre rechtlichen CMS-Seiten mit dem Bestellvorgang und den E-Mails Ihres Shops und zeigt rechtliche Hinweise neben den Preisen.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_fe0e7e6742e915147b75434599a3ffbc'] = 'Die AGB mit der Bestellbestätigung senden';
+$_MODULE['<{advancedeucompliance}prestashop>manual_fd5e27e39f86fb49e9883073cc0a9950'] = 'Erstellen Sie unter Voreinstellungen > CMS für jeden Rechtstext eine CMS-Seite und füllen Sie sie für jede Sprache und jeden Shop aus.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_dc9ab0fb8836478eace45fcf713e9bdc'] = 'Wählen Sie diese Seite unter "Verwaltung rechtskonformer Inhalte" und speichern Sie.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_f1dc913209a3402c1a3df982588d4d35'] = 'Haken Sie unter "Zusätzliche E-Mail-Inhalte" in der Zeile "Order conf" die gewünschten Texte an und speichern Sie.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_cb5b22930e3098c01cfd0cf6cfed30f4'] = 'Aktivieren Sie "Rechtstexte als PDF-Anhang" unter "Funktionen".';
+$_MODULE['<{advancedeucompliance}prestashop>manual_cd5822fb61c0af791ba4f682e2d9f6a1'] = 'Geben Sie eine Testbestellung auf und prüfen Sie die E-Mail.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_91b7c94630ef3c3be3bb4551cffae046'] = 'Welche E-Mail Sie wählen sollten';
+$_MODULE['<{advancedeucompliance}prestashop>manual_b038a43dc94f573e8cb804c432db2fca'] = 'Verwenden Sie die Bestellbestätigung. Die Rechnungs-E-Mail kann später oder gar nicht kommen. Der Kunde muss die AGB auch vor der Bestellung lesen und speichern können, lassen Sie daher das AGB-Kontrollkästchen im Bestellvorgang aktiviert.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_5b962ea37a1871ee1c74aad59558203a'] = 'Verknüpfen Sie für Verbraucher auch das Widerrufsrecht und das Widerrufs-Formular.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_ddf278eb4c340d5b029b83c25fda5697'] = 'Wie die PDF erstellt wird';
+$_MODULE['<{advancedeucompliance}prestashop>manual_0107cdebecb5b6af89d45fc01de731e2'] = 'Jede verknüpfte Seite wird eine eigene PDF-Datei, zusätzlich zur Rechnung, falls vorhanden.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_2b83ac966262a6df5a671025e225c1d8'] = 'Die PDF wird beim Versand aus der CMS-Seite erstellt. Eine Änderung gilt also ab der nächsten Bestellung.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_9b222fa433bdd60920c0a67cbfa832e1'] = 'Bilder der Seite werden nicht in die PDF übernommen. Text, Listen und Tabellen bleiben erhalten.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_38c9485cee3802aa9c1c117fdd8fe815'] = 'Kann eine PDF nicht erstellt werden, wird der Text am Ende der E-Mail eingefügt und eine Warnung protokolliert.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_3a08e2e340ab29fd9263af48193cbf8e'] = 'Sprachen';
+$_MODULE['<{advancedeucompliance}prestashop>manual_d88e183e1dc3f2c9255c792d606b5476'] = 'Der Kunde erhält den Text in der Sprache der E-Mail. Ist die Seite in dieser Sprache leer, wird die Standardsprache des Shops verwendet. Ist auch diese leer, wird die E-Mail ohne den Text gesendet und eine Warnung protokolliert.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_c103bafd6451f1f08200bebff539606f'] = 'Multishop';
+$_MODULE['<{advancedeucompliance}prestashop>manual_8da9148147bafdd1c0df64216e7c004d'] = 'Öffnen Sie diese Seite für "Alle Shops", um die Seiten für alle Shops zu wählen.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_0aeb8508a775459a3ec9ed2ca1736bd2'] = 'Öffnen Sie sie für einen Shop oder eine Shopgruppe, um dort eine andere Seite zu wählen.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_94a3a55d9bd8b74952b556165405d881'] = 'Text, Logo und Sprache stammen immer aus dem Shop der Bestellung.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_b4b9284d38f74879e325865c245449b5'] = 'Die PDF-Option ist pro Shop einstellbar. Die Verknüpfungen zwischen Texten und E-Mails gelten für alle Shops.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_7dadd2a40e4e22f3f642fc1895343e08'] = 'Gut zu wissen';
+$_MODULE['<{advancedeucompliance}prestashop>manual_9e0af400c5a7d3669d6fe5d917c724fd'] = 'Dieses Modul hilft Ihnen, die richtigen Texte zu senden. Es prüft nicht, ob Ihre Texte rechtlich korrekt sind.';
 
 
 return $_MODULE;
