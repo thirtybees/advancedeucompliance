@@ -92,11 +92,12 @@ $_MODULE['<{advancedeucompliance}prestashop>hookoverridetosdisplay_8dcb551200cf4
 $_MODULE['<{advancedeucompliance}prestashop>hookoverridetosdisplay_34f1e293041593ba9867658178b3ec19'] = 'I agree to the terms of service and will adhere to them unconditionally. [1](Read the Terms of Service)[/1].';
 $_MODULE['<{advancedeucompliance}prestashop>hookoverridetosdisplay_5d98b28e551153416f32493f5dc27a1f'] = 'I agree that the digital products in my cart can not be returned or refunded due to the nature of such products.';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_efe5fbdf0360818c4fcffeaf113ab188'] = 'Could not write file %s';
-$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_92bcf1444fbb8bd2512a58fc97a3ac68'] = 'Display the weight of a product (when information is available)';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_1deb316aabca3b918cf9b0a84fdf2e35'] = 'Legal texts as PDF attachment';
+$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_92bcf1444fbb8bd2512a58fc97a3ac68'] = 'Display the weight of a product (when information is available)';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_70065a3bf4209bc11d9f2026b5ea48ae'] = 'Attach the legal texts to the emails as PDF files. When disabled, the texts are added at the bottom of the email.';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_ec971c365ee5f98a35b325a51a4d1b9a'] = '-- Same page as for all shops --';
-$_MODULE['<{advancedeucompliance}prestashop>email_attachments_form_3d3ea242209f946cbe48009faaa4d0a9'] = 'The texts are sent as PDF files when "Legal texts as PDF attachment" is enabled under "Features".';
+$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_e36f3c85eb73e35e923e60e0aa73afed'] = 'The list of emails could not be updated.';
+$_MODULE['<{advancedeucompliance}prestashop>email_attachments_form_ead7e4adc7ae727b0d81fa6b48155d9d'] = 'The texts are sent as PDF files when "%1$s" is enabled under "%2$s".';
 $_MODULE['<{advancedeucompliance}prestashop>email_attachments_form_5665d235bd363ba176a6dff481ef8fee'] = 'These links are the same for all shops.';
 $_MODULE['<{advancedeucompliance}prestashop>legal_cms_manager_form_8ddb570e11bf3377223744514237d1f3'] = 'You are choosing pages for the selected shop or shop group only.';
 $_MODULE['<{advancedeucompliance}prestashop>manual_e1ba155a9f2e8c3be94020eef32a0301'] = 'Manual';
@@ -104,9 +105,9 @@ $_MODULE['<{advancedeucompliance}prestashop>manual_b1f94185833f144b49874df95b1f4
 $_MODULE['<{advancedeucompliance}prestashop>manual_5744169564f7cdac1c0898d383b4fa90'] = 'It links your legal CMS pages to the checkout and to the emails of your shop, and it shows legal labels next to your prices.';
 $_MODULE['<{advancedeucompliance}prestashop>manual_fe0e7e6742e915147b75434599a3ffbc'] = 'Send the terms with the order confirmation';
 $_MODULE['<{advancedeucompliance}prestashop>manual_fd5e27e39f86fb49e9883073cc0a9950'] = 'Create a CMS page for each legal text under Preferences > CMS and fill it in for every language and shop.';
-$_MODULE['<{advancedeucompliance}prestashop>manual_dc9ab0fb8836478eace45fcf713e9bdc'] = 'Choose that page under "Legal content management" and save.';
-$_MODULE['<{advancedeucompliance}prestashop>manual_f1dc913209a3402c1a3df982588d4d35'] = 'Tick the texts you want to send at "Order conf" under "Email content inclusion" and save.';
-$_MODULE['<{advancedeucompliance}prestashop>manual_cb5b22930e3098c01cfd0cf6cfed30f4'] = 'Switch on "Legal texts as PDF attachment" under "Features".';
+$_MODULE['<{advancedeucompliance}prestashop>manual_efc0b0d0b83ebfd352ebf1ce8a3a8e55'] = 'Choose that page under "%s" and save.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_52e0c35c29557a0311986cddc9ee288a'] = 'Tick the texts you want to send at "Order conf" under "%s" and save.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_4b1174d53007737870e378da35cbbe58'] = 'Switch on "%1$s" under "%2$s".';
 $_MODULE['<{advancedeucompliance}prestashop>manual_cd5822fb61c0af791ba4f682e2d9f6a1'] = 'Place a test order and check the email.';
 $_MODULE['<{advancedeucompliance}prestashop>manual_91b7c94630ef3c3be3bb4551cffae046'] = 'Which email to choose';
 $_MODULE['<{advancedeucompliance}prestashop>manual_b038a43dc94f573e8cb804c432db2fca'] = 'Use the order confirmation. The invoice email can come later, or not at all. The customer must also be able to read and save the terms before ordering, so keep the terms checkbox in the checkout switched on.';

@@ -36,7 +36,7 @@
             {l s='For each type of email, you can define which content you would like to include.' mod='advancedeucompliance'}
         </p>
         <p>
-            {l s='The texts are sent as PDF files when "Legal texts as PDF attachment" is enabled under "Features".' mod='advancedeucompliance'}
+            {l s='The texts are sent as PDF files when "%1$s" is enabled under "%2$s".' sprintf=[$label_pdf, $label_features] mod='advancedeucompliance'}
         </p>
         {if $multistore}
             <div class="alert alert-info">

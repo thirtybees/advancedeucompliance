@@ -112,7 +112,7 @@ class Advancedeucompliance extends Module
     ) {
         $this->name = 'advancedeucompliance';
         $this->tab = 'administration';
-        $this->version = '3.3.0';
+        $this->version = '3.3.1';
         $this->author = 'thirty bees';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -219,17 +219,32 @@ class Advancedeucompliance extends Module
             }
         }
 
-        $defaultPathEmail = _PS_MAIL_DIR_.'en'.DIRECTORY_SEPARATOR;
-        // Fill-in aeuc_mail table
-        foreach ($this->emails->getAvailableMails($defaultPathEmail) as $mail) {
-            $newEmail = new AeucEmailEntity();
-            $newEmail->filename = (string) $mail;
-            $newEmail->display_name = $this->emails->getCleanedMailName($mail);
-            $newEmail->save();
-            unset($newEmail);
+        return $this->addMissingMails() && $state;
+    }
+
+    /**
+     * Fill the mail list with every mail template of the core and the themes that is not in it yet
+     *
+     * @return bool
+     *
+     * @throws PrestaShopException
+     */
+    protected function addMissingMails()
+    {
+        $known = array_column(AeucEmailEntity::getAll(), 'filename');
+        $folders = array_merge(glob(_PS_MAIL_DIR_.'*', GLOB_ONLYDIR), glob(_PS_ALL_THEMES_DIR_.'*/mails/*', GLOB_ONLYDIR));
+        $result = true;
+        foreach ($folders as $folder) {
+            foreach (array_diff((array) $this->emails->getAvailableMails($folder), $known) as $mail) {
+                $email = new AeucEmailEntity();
+                $email->filename = (string) $mail;
+                $email->display_name = $this->emails->getCleanedMailName($mail);
+                $result = $email->save() && $result;
+                $known[] = $mail;
+            }
         }
 
-        return $state;
+        return $result;
     }
 
     /**
@@ -1041,6 +1056,13 @@ class Advancedeucompliance extends Module
         $this->context->smarty->assign('module_dir', $this->_path);
         $this->context->smarty->assign('errors', $this->errors);
         $this->context->controller->addCSS($this->_path.'views/css/configure.css', 'all');
+        // Names of the settings as shown on this page, for the texts that refer to them
+        $this->context->smarty->assign([
+            'label_pages'    => Translate::getModuleTranslation($this, 'Legal content management', 'legal_cms_manager_form'),
+            'label_mails'    => Translate::getModuleTranslation($this, 'Email content inclusion', 'email_attachments_form'),
+            'label_features' => $this->l('Features'),
+            'label_pdf'      => $this->l('Legal texts as PDF attachment'),
+        ]);
         // Render all required form for each 'part'
         $formLabelsManager = $this->renderFormLabelsManager();
         $formFeaturesManager = $this->renderFormFeaturesManager();
@@ -1963,6 +1985,9 @@ class Advancedeucompliance extends Module
     {
         $cmsRolesAeuc = $this->getCMSRoles();
         $cmsRoleRepository = $this->getCMSRoleRepository();
+        if (!$this->addMissingMails()) {
+            $this->errors[] = $this->l('The list of emails could not be updated.');
+        }
         $cmsRolesAssociated = [];
         foreach ($cmsRoleRepository->findByName(array_keys($cmsRolesAeuc)) as $role) {
             if ($role->id_cms || $this->hasShopPage($role->name)) {
@@ -1990,6 +2015,9 @@ class Advancedeucompliance extends Module
         foreach (AeucEmailEntity::getAll() as $email) {
             $cleanedMailsNames[] = $email;
         }
+        usort($cleanedMailsNames, function ($a, $b) {
+            return strcasecmp($a['display_name'], $b['display_name']);
+        });
 
         $this->context->smarty->assign(
             [

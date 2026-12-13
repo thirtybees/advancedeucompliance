@@ -32,9 +32,9 @@
     <h4>{l s='Send the terms with the order confirmation' mod='advancedeucompliance'}</h4>
     <ol>
         <li>{l s='Create a CMS page for each legal text under Preferences > CMS and fill it in for every language and shop.' mod='advancedeucompliance'}</li>
-        <li>{l s='Choose that page under "Legal content management" and save.' mod='advancedeucompliance'}</li>
-        <li>{l s='Tick the texts you want to send at "Order conf" under "Email content inclusion" and save.' mod='advancedeucompliance'}</li>
-        <li>{l s='Switch on "Legal texts as PDF attachment" under "Features".' mod='advancedeucompliance'}</li>
+        <li>{l s='Choose that page under "%s" and save.' sprintf=[$label_pages] mod='advancedeucompliance'}</li>
+        <li>{l s='Tick the texts you want to send at "Order conf" under "%s" and save.' sprintf=[$label_mails] mod='advancedeucompliance'}</li>
+        <li>{l s='Switch on "%1$s" under "%2$s".' sprintf=[$label_pdf, $label_features] mod='advancedeucompliance'}</li>
         <li>{l s='Place a test order and check the email.' mod='advancedeucompliance'}</li>
     </ol>
     <h4>{l s='Which email to choose' mod='advancedeucompliance'}</h4>
