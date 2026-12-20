@@ -14,7 +14,8 @@ The full manual is at the bottom of the module settings page.
 
 ## How it works
 
-- Each linked page is attached as its own PDF file, next to the invoice if there is one.
+- Each linked page is attached as its own PDF file, next to the invoice if there is one. "One PDF for all legal texts"
+  puts them in one file instead: the terms first, the revocation form last, each on a new page.
 - The PDF uses the shop and language of the email, with the invoice logo or shop logo. Images in the page are left out.
 - An empty page falls back to the default language of the shop. When there is no text at all, a warning is logged.
 - If a PDF cannot be made, the text is added at the bottom of the email and a warning is logged.
@@ -25,4 +26,4 @@ The PDF attachment needs the core hook `actionEmailSendBefore`. Without it the t
 
 ## Translations
 
-English, German, French and Dutch are part of this module. Other languages come from the thirty bees language packs.
+English and Dutch are kept up to date in this module. Other languages come from the thirty bees language packs.

@@ -43,6 +43,7 @@
     <h4>{l s='How the PDF is made' mod='advancedeucompliance'}</h4>
     <ul>
         <li>{l s='Each linked page becomes one PDF file, next to the invoice if there is one.' mod='advancedeucompliance'}</li>
+        <li>{l s='With "%s" enabled, all pages are put in one file. It is named after the first page, usually the terms.' sprintf=[$label_combined] mod='advancedeucompliance'}</li>
         <li>{l s='The PDF is made from the CMS page when the email is sent, so a change applies to the next order.' mod='advancedeucompliance'}</li>
         <li>{l s='Images in the page are left out of the PDF. Text, lists and tables are kept.' mod='advancedeucompliance'}</li>
         <li>{l s='If a PDF cannot be made, the text is added at the bottom of the email and a warning is logged.' mod='advancedeucompliance'}</li>
@@ -54,7 +55,7 @@
         <li>{l s='Open this page for "All shops" to choose the pages for every shop.' mod='advancedeucompliance'}</li>
         <li>{l s='Open it for one shop or shop group to choose a different page there.' mod='advancedeucompliance'}</li>
         <li>{l s='The text, logo and language always come from the shop of the order.' mod='advancedeucompliance'}</li>
-        <li>{l s='The PDF option can be set per shop. The links between texts and emails are the same for all shops.' mod='advancedeucompliance'}</li>
+        <li>{l s='The PDF options can be set per shop. The links between texts and emails are the same for all shops.' mod='advancedeucompliance'}</li>
     </ul>
     <h4>{l s='Good to know' mod='advancedeucompliance'}</h4>
     <p>{l s='This module helps you to send the right texts. It does not check whether your texts are legally correct.' mod='advancedeucompliance'}</p>

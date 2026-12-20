@@ -19,6 +19,7 @@ $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_1045f54e17e9e40
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_c80372d827bd1757101adff95d8dfdba'] = 'Je huidige thema lijkt niet geschikt voor deze module, want enkele verplichte templates ontbreken. Sommige opties werken mogelijk niet zoals verwacht.';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_98f770b0af18ca763421bac22b4b6805'] = 'Functies';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_1deb316aabca3b918cf9b0a84fdf2e35'] = 'Juridische teksten als PDF-bijlage';
+$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_5d27521ff9d2f30dcfeee6360787f6a0'] = 'Alle juridische teksten in een PDF';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_272c87c1b60ba25f293fab358ba94a39'] = 'Je moet akkoord gaan met onze algemene voorwaarden voordat je verder kunt gaan!';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_2223d375913a9a3b4619a1ada82f8de7'] = 'Er ging iets mis. Neem contact met ons op als het probleem blijft bestaan.';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_7219074549f88adb580bf5a6fe57c459'] = 'Kies eerst een betaalmethode.';
@@ -75,6 +76,7 @@ $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_effd118ee85f0eb
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_68f8c15bb85c5904c889bde3408ea84a'] = 'De uitgebreide afrekenpagina toont de betaalmethoden, de adressen, het akkoord op de voorwaarden, de winkelwagen en een knop \'Bestelling met betaalplicht\'.';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_dd38733b61226829fd0fd1afc6ac8048'] = 'De uitgebreide afrekenpagina toont extra informatie (voorwaarden, betaalmethoden enzovoort) op een pagina, om aan recente Europese regels te voldoen.';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_70065a3bf4209bc11d9f2026b5ea48ae'] = 'Stuur de juridische teksten als PDF-bestand mee met de e-mails. Staat dit uit, dan komen de teksten onderaan de e-mail.';
+$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_463a674f511f12095110aa8b329aaf47'] = 'Zet alle teksten van een e-mail in een PDF-bestand, elk op een nieuwe pagina en het herroepingsformulier als laatste. Staat dit uit, dan is elke tekst een apart bestand.';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_cadebe42ec37a2654161a876bc11d52c'] = 'Evenredige btw voor verzending en verpakking';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_a2bfc699a0a4b724be41740c97c6b27b'] = 'Berekent de btw over verzend- en verpakkingskosten naar verhouding van de btw op de producten in de winkelwagen.';
 $_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_ec971c365ee5f98a35b325a51a4d1b9a'] = '-- Dezelfde pagina als voor alle winkels --';
@@ -109,6 +111,7 @@ $_MODULE['<{advancedeucompliance}prestashop>manual_b038a43dc94f573e8cb804c432db2
 $_MODULE['<{advancedeucompliance}prestashop>manual_5b962ea37a1871ee1c74aad59558203a'] = 'Koppel voor consumenten ook het herroepingsrecht en het herroepingsformulier.';
 $_MODULE['<{advancedeucompliance}prestashop>manual_ddf278eb4c340d5b029b83c25fda5697'] = 'Hoe de PDF wordt gemaakt';
 $_MODULE['<{advancedeucompliance}prestashop>manual_0107cdebecb5b6af89d45fc01de731e2'] = 'Elke gekoppelde pagina wordt een eigen PDF-bestand, naast de factuur als die er is.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_e53b94ff6cabde641e6bebaae440058c'] = 'Staat "%s" aan, dan komen alle pagina\'s in een bestand. Dat krijgt de naam van de eerste pagina, meestal de voorwaarden.';
 $_MODULE['<{advancedeucompliance}prestashop>manual_2b83ac966262a6df5a671025e225c1d8'] = 'De PDF wordt bij het versturen gemaakt van de CMS-pagina. Een wijziging geldt dus vanaf de volgende bestelling.';
 $_MODULE['<{advancedeucompliance}prestashop>manual_9b222fa433bdd60920c0a67cbfa832e1'] = 'Afbeeldingen op de pagina komen niet in de PDF. Tekst, lijsten en tabellen wel.';
 $_MODULE['<{advancedeucompliance}prestashop>manual_38c9485cee3802aa9c1c117fdd8fe815'] = 'Lukt het maken van een PDF niet, dan komt de tekst onderaan de e-mail en wordt een waarschuwing gelogd.';
@@ -118,7 +121,7 @@ $_MODULE['<{advancedeucompliance}prestashop>manual_c103bafd6451f1f08200bebff5396
 $_MODULE['<{advancedeucompliance}prestashop>manual_8da9148147bafdd1c0df64216e7c004d'] = 'Open deze pagina voor "Alle winkels" om de pagina\'s voor elke winkel te kiezen.';
 $_MODULE['<{advancedeucompliance}prestashop>manual_0aeb8508a775459a3ec9ed2ca1736bd2'] = 'Open hem voor een winkel of winkelgroep om daar een andere pagina te kiezen.';
 $_MODULE['<{advancedeucompliance}prestashop>manual_94a3a55d9bd8b74952b556165405d881'] = 'De tekst, het logo en de taal komen altijd van de winkel van de bestelling.';
-$_MODULE['<{advancedeucompliance}prestashop>manual_b4b9284d38f74879e325865c245449b5'] = 'De PDF-optie stel je per winkel in. De koppelingen tussen teksten en e-mails gelden voor alle winkels.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_e25f39742f825e2c48d43160cd05ecbc'] = 'De PDF-opties stel je per winkel in. De koppelingen tussen teksten en e-mails gelden voor alle winkels.';
 $_MODULE['<{advancedeucompliance}prestashop>manual_7dadd2a40e4e22f3f642fc1895343e08'] = 'Goed om te weten';
 $_MODULE['<{advancedeucompliance}prestashop>manual_9e0af400c5a7d3669d6fe5d917c724fd'] = 'Deze module helpt je de juiste teksten mee te sturen. Hij controleert niet of je teksten juridisch kloppen.';
 $_MODULE['<{advancedeucompliance}prestashop>hookoverridetosdisplay_97abaa921b2270031573362f57aad4a4'] = 'Algemene voorwaarden';

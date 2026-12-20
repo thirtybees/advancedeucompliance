@@ -123,9 +123,12 @@ $_MODULE['<{advancedeucompliance}prestashop>manual_c103bafd6451f1f08200bebff5396
 $_MODULE['<{advancedeucompliance}prestashop>manual_8da9148147bafdd1c0df64216e7c004d'] = 'Open this page for "All shops" to choose the pages for every shop.';
 $_MODULE['<{advancedeucompliance}prestashop>manual_0aeb8508a775459a3ec9ed2ca1736bd2'] = 'Open it for one shop or shop group to choose a different page there.';
 $_MODULE['<{advancedeucompliance}prestashop>manual_94a3a55d9bd8b74952b556165405d881'] = 'The text, logo and language always come from the shop of the order.';
-$_MODULE['<{advancedeucompliance}prestashop>manual_b4b9284d38f74879e325865c245449b5'] = 'The PDF option can be set per shop. The links between texts and emails are the same for all shops.';
 $_MODULE['<{advancedeucompliance}prestashop>manual_7dadd2a40e4e22f3f642fc1895343e08'] = 'Good to know';
 $_MODULE['<{advancedeucompliance}prestashop>manual_9e0af400c5a7d3669d6fe5d917c724fd'] = 'This module helps you to send the right texts. It does not check whether your texts are legally correct.';
+$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_5d27521ff9d2f30dcfeee6360787f6a0'] = 'One PDF for all legal texts';
+$_MODULE['<{advancedeucompliance}prestashop>advancedeucompliance_463a674f511f12095110aa8b329aaf47'] = 'Puts all texts of an email in one PDF file, each on a new page and the revocation form last. When disabled, every text is a separate file.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_e53b94ff6cabde641e6bebaae440058c'] = 'With "%s" enabled, all pages are put in one file. It is named after the first page, usually the terms.';
+$_MODULE['<{advancedeucompliance}prestashop>manual_e25f39742f825e2c48d43160cd05ecbc'] = 'The PDF options can be set per shop. The links between texts and emails are the same for all shops.';
 
 
 return $_MODULE;

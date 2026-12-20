@@ -33,7 +33,7 @@ if (!defined('_TB_VERSION_')) {
 /**
  * Class LegalPdf
  *
- * Turns a CMS page into a PDF file that can be attached to an e-mail
+ * Turns CMS pages into a PDF file that can be attached to an e-mail
  */
 class LegalPdf extends PDFGenerator
 {
@@ -41,8 +41,9 @@ class LegalPdf extends PDFGenerator
     const MAX_LOGO_HEIGHT = 60;
 
     /**
-     * @param CMS $page CMS page in one language
-     * @param int $idLang
+     * Every page starts on a new sheet with its own page numbers, so one text can be printed on its own
+     *
+     * @param CMS[] $pages At least one page, with id_lang set to the language of its text
      * @param int $idShop
      * @param Smarty $smarty
      *
@@ -51,11 +52,32 @@ class LegalPdf extends PDFGenerator
      * @throws PrestaShopException
      * @throws SmartyException
      */
-    public static function fromPage($page, $idLang, $idShop, $smarty)
+    public static function fromPages(array $pages, $idShop, $smarty)
+    {
+        $pdf = new static();
+        $pdf->SetTitle(reset($pages)->meta_title);
+        foreach ($pages as $page) {
+            $pdf->addText($page, $idShop, $smarty);
+        }
+
+        return $pdf->render('legal.pdf', false);
+    }
+
+    /**
+     * @param CMS $page
+     * @param int $idShop
+     * @param Smarty $smarty
+     *
+     * @return void
+     *
+     * @throws PrestaShopException
+     * @throws SmartyException
+     */
+    protected function addText($page, $idShop, $smarty)
     {
         // Images are left out: the PDF library would download them while the customer waits for the order
         $content = preg_replace('/<img\b[^>]*>/i', '', Tools::purifyHTML($page->content));
-        $language = new Language($idLang);
+        $language = new Language((int) $page->id_lang);
         $idShopGroup = (int) Shop::getGroupFromShop($idShop);
 
         $smarty->assign([
@@ -65,18 +87,16 @@ class LegalPdf extends PDFGenerator
             'aeuc_content'   => $content,
         ]);
 
-        $pdf = new static();
-        $pdf->setFontForLang($language->iso_code);
-        $pdf->setRTL((bool) $language->is_rtl);
-        $pdf->SetTitle($page->meta_title);
-        $pdf->startPageGroup();
-        $pdf->createHeader($smarty->fetch(static::TEMPLATE_DIR.'legal_header.tpl'));
-        $pdf->createFooter('');
-        $pdf->createPagination($smarty->fetch(static::TEMPLATE_DIR.'legal_pagination.tpl'));
-        $pdf->createContent($smarty->fetch(static::TEMPLATE_DIR.'legal_content.tpl'));
-        $pdf->writePage();
-
-        return $pdf->render('legal.pdf', false);
+        $this->setFontForLang($language->iso_code);
+        $this->setRTL((bool) $language->is_rtl);
+        $this->startPageGroup();
+        $this->createHeader($smarty->fetch(static::TEMPLATE_DIR.'legal_header.tpl'));
+        $this->createFooter('');
+        $this->createPagination($smarty->fetch(static::TEMPLATE_DIR.'legal_pagination.tpl'));
+        $this->createContent($smarty->fetch(static::TEMPLATE_DIR.'legal_content.tpl'));
+        $firstPage = $this->getPage() + 1;
+        $this->writePage();
+        $this->Bookmark($page->meta_title, 0, 0, $firstPage);
     }
 
     /**

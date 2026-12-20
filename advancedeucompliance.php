@@ -112,7 +112,7 @@ class Advancedeucompliance extends Module
     ) {
         $this->name = 'advancedeucompliance';
         $this->tab = 'administration';
-        $this->version = '3.3.1';
+        $this->version = '3.3.2';
         $this->author = 'thirty bees';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -142,7 +142,7 @@ class Advancedeucompliance extends Module
     {
         // The core replaces the translations by its language pack, which can be older than this module
         $translations = [];
-        foreach (glob(__DIR__.'/translations/??.php') as $file) {
+        foreach ([__DIR__.'/translations/en.php', __DIR__.'/translations/nl.php'] as $file) {
             $translations[$file] = file_get_contents($file);
         }
 
@@ -469,6 +469,7 @@ class Advancedeucompliance extends Module
 
         return Configuration::deleteByName('AEUC_FEAT_TELL_A_FRIEND') &&
             Configuration::deleteByName('AEUC_MAIL_PDF') &&
+            Configuration::deleteByName('AEUC_MAIL_PDF_COMBINED') &&
             Configuration::deleteByName('AEUC_FEAT_ADV_PAYMENT_API') &&
             Configuration::deleteByName('AEUC_LABEL_DELIVERY_TIME_AVAILABLE') &&
             Configuration::deleteByName('AEUC_LABEL_DELIVERY_TIME_OOS') &&
@@ -578,10 +579,12 @@ class Advancedeucompliance extends Module
         $idLang = (int) $param['idLang'];
         $files = [];
         try {
-            foreach ($this->getLegalPagesForMail((string) $param['template'], $idLang, $this->mailShopId) as $page) {
+            $pages = $this->getLegalPagesForMail((string) $param['template'], $idLang, $this->mailShopId);
+            $oneFile = Configuration::get('AEUC_MAIL_PDF_COMBINED', null, $idShopGroup, $this->mailShopId);
+            foreach ($pages ? array_chunk($pages, $oneFile ? count($pages) : 1) : [] as $filePages) {
                 $files[] = [
-                    'content' => LegalPdf::fromPage($page, (int) $page->id_lang, $this->mailShopId, $this->context->smarty),
-                    'name'    => ($page->link_rewrite ?: 'legal-'.(int) $page->id).'.pdf',
+                    'content' => LegalPdf::fromPages($filePages, $this->mailShopId, $this->context->smarty),
+                    'name'    => ($filePages[0]->link_rewrite ?: 'legal-'.(int) $filePages[0]->id).'.pdf',
                     'mime'    => 'application/pdf',
                 ];
             }
@@ -604,7 +607,7 @@ class Advancedeucompliance extends Module
     }
 
     /**
-     * CMS pages that have to go with a mail
+     * CMS pages that have to go with a mail, the terms first and the withdrawal form last
      *
      * @param string $template Mail template name
      * @param int $idLang
@@ -624,8 +627,13 @@ class Advancedeucompliance extends Module
 
         $idShop = (int) $idShop ?: (int) $this->context->shop->id;
         $idLangDefault = (int) Configuration::get('PS_LANG_DEFAULT', null, (int) Shop::getGroupFromShop($idShop), $idShop);
+        $cmsRoles = $this->getCMSRoleRepository()->findByIdCmsRole($idRoles);
+        $position = [static::LEGAL_CONDITIONS => -2, static::LEGAL_REVOCATION => -1, static::LEGAL_REVOCATION_FORM => 1];
+        usort($cmsRoles, function ($a, $b) use ($position) {
+            return [$position[$a->name] ?? 0, $a->id] <=> [$position[$b->name] ?? 0, $b->id];
+        });
         $pages = [];
-        foreach ($this->getCMSRoleRepository()->findByIdCmsRole($idRoles) as $cmsRole) {
+        foreach ($cmsRoles as $cmsRole) {
             $idCms = $this->getLegalPageId($cmsRole->name, $idShop);
             if (!$idCms) {
                 continue;
@@ -1062,6 +1070,7 @@ class Advancedeucompliance extends Module
             'label_mails'    => Translate::getModuleTranslation($this, 'Email content inclusion', 'email_attachments_form'),
             'label_features' => $this->l('Features'),
             'label_pdf'      => $this->l('Legal texts as PDF attachment'),
+            'label_combined' => $this->l('One PDF for all legal texts'),
         ]);
         // Render all required form for each 'part'
         $formLabelsManager = $this->renderFormLabelsManager();
@@ -1510,6 +1519,7 @@ class Advancedeucompliance extends Module
             'AEUC_FEAT_ADV_PAYMENT_API' => Configuration::get('AEUC_FEAT_ADV_PAYMENT_API'),
             'PS_ATCP_SHIPWRAP'          => Configuration::get('PS_ATCP_SHIPWRAP'),
             'AEUC_MAIL_PDF'             => Configuration::get('AEUC_MAIL_PDF'),
+            'AEUC_MAIL_PDF_COMBINED'    => Configuration::get('AEUC_MAIL_PDF_COMBINED'),
         ];
     }
 
@@ -1903,6 +1913,25 @@ class Advancedeucompliance extends Module
                     ],
                     [
                         'type'    => 'switch',
+                        'label'   => $this->l('One PDF for all legal texts'),
+                        'name'    => 'AEUC_MAIL_PDF_COMBINED',
+                        'is_bool' => true,
+                        'desc'    => $this->l('Puts all texts of an email in one PDF file, each on a new page and the revocation form last. When disabled, every text is a separate file.'),
+                        'values'  => [
+                            [
+                                'id'    => 'active_on',
+                                'value' => true,
+                                'label' => $this->l('Enabled'),
+                            ],
+                            [
+                                'id'    => 'active_off',
+                                'value' => false,
+                                'label' => $this->l('Disabled'),
+                            ],
+                        ],
+                    ],
+                    [
+                        'type'    => 'switch',
                         'label'   => $this->l('Proportionate tax for shipping and wrapping'),
                         'name'    => 'PS_ATCP_SHIPWRAP',
                         'is_bool' => true,
@@ -2116,6 +2145,18 @@ class Advancedeucompliance extends Module
     protected function processAeucMailPdf($isOptionActive)
     {
         Configuration::updateValue('AEUC_MAIL_PDF', (bool) $isOptionActive);
+    }
+
+    /**
+     * @param bool $isOptionActive
+     *
+     * @return void
+     *
+     * @throws PrestaShopException
+     */
+    protected function processAeucMailPdfCombined($isOptionActive)
+    {
+        Configuration::updateValue('AEUC_MAIL_PDF_COMBINED', (bool) $isOptionActive);
     }
 
     /**
