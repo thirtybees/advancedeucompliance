@@ -97,6 +97,11 @@ class Advancedeucompliance extends Module
     protected $legalTextsHandled = false;
 
     /**
+     * @var array Values that do not change during one request, see remember()
+     */
+    protected $requestCache = [];
+
+    /**
      * Advancedeucompliance constructor.
      *
      * @param Core_Foundation_Database_EntityManager $entityManager
@@ -112,7 +117,7 @@ class Advancedeucompliance extends Module
     ) {
         $this->name = 'advancedeucompliance';
         $this->tab = 'administration';
-        $this->version = '3.3.2';
+        $this->version = '3.3.3';
         $this->author = 'thirty bees';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -438,6 +443,8 @@ class Advancedeucompliance extends Module
      */
     public function uninstall()
     {
+        LegalPdf::clearCache();
+
         return parent::uninstall() &&
             $this->dropConfig() &&
             $this->uninstallTables();
@@ -530,16 +537,7 @@ class Advancedeucompliance extends Module
     {
         $smartyVars = [];
         if (Configuration::get('AEUC_LABEL_TAX_INC_EXC')) {
-            $customerDefaultGroupId = (int) $this->context->customer->id_default_group;
-            $customerDefaultGroup = new Group($customerDefaultGroupId);
-
-            if ((bool) Configuration::get('PS_TAX') === true && $this->context->country->display_tax_label &&
-                !(Validate::isLoadedObject($customerDefaultGroup) && (bool) $customerDefaultGroup->price_display_method === true)
-            ) {
-                $smartyVars['price']['tax_str_i18n'] = $this->l('Tax included');
-            } else {
-                $smartyVars['price']['tax_str_i18n'] = $this->l('Tax excluded');
-            }
+            $smartyVars['price']['tax_str_i18n'] = $this->getTaxLabel();
         }
 
         if (isset($param['from'])) {
@@ -900,138 +898,192 @@ class Advancedeucompliance extends Module
             return '';
         }
 
-        $product = $param['product'];
+        // Themes call this hook several times for every product in a list: decide on the settings before
+        // anything is loaded, and load each product, stock and label only once per request
+        $type = (string) $param['type'];
+        $idLang = (int) $this->context->language->id;
+        switch ($type) {
+            case 'before_price':
+                if (!Configuration::get('AEUC_LABEL_COMBINATION_FROM')) {
+                    return '';
+                }
+                break;
+            case 'old_price':
+                if (!Configuration::get('AEUC_LABEL_SPECIFIC_PRICE')) {
+                    return '';
+                }
+                break;
+            case 'price':
+                if (!Configuration::get('AEUC_LABEL_TAX_INC_EXC') && !Configuration::get('AEUC_LABEL_SHIPPING_INC_EXC')) {
+                    return '';
+                }
+                break;
+            case 'weight':
+                if (!Configuration::get('PS_DISPLAY_PRODUCT_WEIGHT') || !isset($param['hook_origin']) || $param['hook_origin'] !== 'product_sheet') {
+                    return '';
+                }
+                break;
+            case 'after_price':
+                if (!Configuration::get('AEUC_LABEL_DELIVERY_TIME_AVAILABLE', $idLang) && !Configuration::get('AEUC_LABEL_DELIVERY_TIME_OOS', $idLang)) {
+                    return '';
+                }
+                break;
+            default:
+                return '';
+        }
 
+        $product = $param['product'];
         if (is_array($product)) {
-            $productRepository = $this->entityManager->getRepository('Product');
-            $product = $productRepository->findOne((int) $product['id_product']);
+            $idProduct = (int) ($product['id_product'] ?? 0);
+            $product = $this->remember('product_'.$idProduct, function () use ($idProduct, $idLang) {
+                return new Product($idProduct, false, $idLang);
+            });
         }
         if (!Validate::isLoadedObject($product)) {
             return '';
         }
-
+        $idProduct = (int) $product->id;
         $smartyVars = [];
 
-        /* Handle Product Combinations label */
-        if ($param['type'] == 'before_price' && (bool) Configuration::get('AEUC_LABEL_COMBINATION_FROM') === true) {
-            if ($product->hasAttributes()) {
-                $needDisplay = false;
-                $combinations = $product->getAttributeCombinations($this->context->language->id);
-                if ($combinations && is_array($combinations)) {
-                    foreach ($combinations as $combination) {
-                        if ((float) $combination['price'] > 0) {
-                            $needDisplay = true;
-                            break;
-                        }
+        switch ($type) {
+            /* "From" label when a combination changes the price */
+            case 'before_price':
+                if (!$this->hasCombinationPriceImpact($idProduct)) {
+                    return '';
+                }
+                $smartyVars['before_price']['from_str_i18n'] = $this->l('From');
+                break;
+
+            /* Specific price label */
+            case 'old_price':
+                $smartyVars['old_price']['before_str_i18n'] = $this->l('Before');
+                break;
+
+            /* Tax incl./excl. and shipping excluded */
+            case 'price':
+                $smartyVars['price'] = [];
+                $needShippingLabel = true;
+                if (Configuration::get('AEUC_LABEL_TAX_INC_EXC')) {
+                    $smartyVars['price']['tax_str_i18n'] = $this->getTaxLabel();
+                    if (isset($param['from']) && $param['from'] == 'blockcart') {
+                        $smartyVars['price']['css_class'] = 'aeuc_tax_label_blockcart';
+                        $needShippingLabel = false;
                     }
-
-                    unset($combinations);
-
-                    if ($needDisplay) {
-                        $smartyVars['before_price'] = [];
-                        $smartyVars['before_price']['from_str_i18n'] = $this->l('From');
-
-                        return $this->dumpHookDisplayProductPriceBlock($smartyVars);
-                    }
                 }
-
-                return '';
-            }
-        }
-
-        /* Handle Specific Price label*/
-        if ($param['type'] == 'old_price' && (bool) Configuration::get('AEUC_LABEL_SPECIFIC_PRICE') === true) {
-            $smartyVars['old_price'] = [];
-            $smartyVars['old_price']['before_str_i18n'] = $this->l('Before');
-
-            return $this->dumpHookDisplayProductPriceBlock($smartyVars);
-        }
-
-        /* Handle taxes  Inc./Exc. and Shipping Inc./Exc.*/
-        if ($param['type'] == 'price') {
-            $smartyVars['price'] = [];
-            $needShippingLabel = true;
-
-            if (Configuration::get('AEUC_LABEL_TAX_INC_EXC')) {
-                $customerDefaultGroupId = (int) $this->context->customer->id_default_group;
-                $customerDefaultGroup = new Group($customerDefaultGroupId);
-
-                if ((bool) Configuration::get('PS_TAX') === true && $this->context->country->display_tax_label &&
-                    !(Validate::isLoadedObject($customerDefaultGroup) && (bool) $customerDefaultGroup->price_display_method === true)
-                ) {
-                    $smartyVars['price']['tax_str_i18n'] = $this->l('Tax included');
-                } else {
-                    $smartyVars['price']['tax_str_i18n'] = $this->l('Tax excluded');
-                }
-
-                if (isset($param['from']) && $param['from'] == 'blockcart') {
-                    $smartyVars['price']['css_class'] = 'aeuc_tax_label_blockcart';
-                    $needShippingLabel = false;
-                }
-            }
-            if ((bool) Configuration::get('AEUC_LABEL_SHIPPING_INC_EXC') === true && $needShippingLabel === true) {
-                if (!$product->is_virtual) {
-                    $cmsRepository = $this->getCMSRepository();
-                    $cmsShipPayId = $this->getLegalPageId(static::LEGAL_SHIP_PAY);
-
-                    if ($cmsShipPayId) {
-                        $cmsRevocations = $cmsRepository->i10nFindOneById(
-                            $cmsShipPayId,
-                            $this->context->language->id,
-                            $this->context->shop->id
-                        );
-                        $isSslEnabled = (bool) Configuration::get('PS_SSL_ENABLED');
-                        $linkShipPay = $this->context->link->getCMSLink($cmsRevocations, $cmsRevocations->link_rewrite, $isSslEnabled);
-
-                        if (!strpos($linkShipPay, '?')) {
-                            $linkShipPay .= '?content_only=1';
-                        } else {
-                            $linkShipPay .= '&content_only=1';
-                        }
-
-                        $smartyVars['ship'] = [];
+                if ($needShippingLabel && !$product->is_virtual && Configuration::get('AEUC_LABEL_SHIPPING_INC_EXC')) {
+                    $linkShipPay = $this->getShipPayLink();
+                    if ($linkShipPay) {
                         $smartyVars['ship']['link_ship_pay'] = $linkShipPay;
                         $smartyVars['ship']['ship_str_i18n'] = $this->l('Shipping excluded');
                     }
                 }
-            }
+                break;
 
-            return $this->dumpHookDisplayProductPriceBlock($smartyVars);
+            /* Weight on the product page */
+            case 'weight':
+                if (!(float) $product->weight) {
+                    return '';
+                }
+                $roundedWeight = round((float) $product->weight, (int) Configuration::get('PS_PRODUCT_WEIGHT_PRECISION'));
+                $smartyVars['weight']['rounded_weight_str_i18n'] = $roundedWeight.' '.Configuration::get('PS_WEIGHT_UNIT');
+                break;
+
+            /* Estimated delivery time */
+            case 'after_price':
+                if ($product->is_virtual) {
+                    return '';
+                }
+                $isProductAvailable = $this->remember('stock_'.$idProduct, function () use ($idProduct) {
+                    return StockAvailable::getQuantityAvailableByProduct($idProduct) >= 1;
+                });
+                $content = Configuration::get($isProductAvailable ? 'AEUC_LABEL_DELIVERY_TIME_AVAILABLE' : 'AEUC_LABEL_DELIVERY_TIME_OOS', $idLang);
+                if (!$content) {
+                    return '';
+                }
+                $smartyVars['after_price']['delivery_str_i18n'] = $content;
+                break;
         }
 
-        /* Handles product's weight */
-        if ($param['type'] == 'weight' && (bool) Configuration::get('PS_DISPLAY_PRODUCT_WEIGHT') === true &&
-            isset($param['hook_origin']) && $param['hook_origin'] == 'product_sheet'
-        ) {
-            if ((float) $product->weight) {
-                $smartyVars['weight'] = [];
-                $roundedWeight = round((float) $product->weight, Configuration::get('PS_PRODUCT_WEIGHT_PRECISION'));
-                $smartyVars['weight']['rounded_weight_str_i18n'] =
-                    $roundedWeight.' '.Configuration::get('PS_WEIGHT_UNIT');
+        return $this->dumpHookDisplayProductPriceBlock($smartyVars);
+    }
 
-                return $this->dumpHookDisplayProductPriceBlock($smartyVars);
-            }
+    /**
+     * Value that does not change during this request, computed on first use
+     *
+     * @param string $key
+     * @param callable $compute
+     *
+     * @return mixed
+     */
+    protected function remember($key, callable $compute)
+    {
+        if (!array_key_exists($key, $this->requestCache)) {
+            $this->requestCache[$key] = $compute();
         }
 
-        /* Handle Estimated delivery time label */
-        if ($param['type'] == 'after_price' && !$product->is_virtual) {
-            $contextIdLang = $this->context->language->id;
-            $isProductAvailable = StockAvailable::getQuantityAvailableByProduct($product->id) >= 1;
-            $smartyVars['after_price'] = [];
+        return $this->requestCache[$key];
+    }
 
-            if ($isProductAvailable) {
-                $contextualizedContent =
-                    Configuration::get('AEUC_LABEL_DELIVERY_TIME_AVAILABLE', (int) $contextIdLang);
-                $smartyVars['after_price']['delivery_str_i18n'] = $contextualizedContent;
-            } else {
-                $contextualizedContent = Configuration::get('AEUC_LABEL_DELIVERY_TIME_OOS', (int) $contextIdLang);
-                $smartyVars['after_price']['delivery_str_i18n'] = $contextualizedContent;
+    /**
+     * "Tax included" or "Tax excluded" for the visitor
+     *
+     * @return string
+     *
+     * @throws PrestaShopException
+     */
+    protected function getTaxLabel()
+    {
+        return $this->remember('tax_label', function () {
+            $group = new Group((int) $this->context->customer->id_default_group);
+            $taxIncluded = Configuration::get('PS_TAX') && $this->context->country->display_tax_label
+                && !(Validate::isLoadedObject($group) && $group->price_display_method);
+
+            return $taxIncluded ? $this->l('Tax included') : $this->l('Tax excluded');
+        });
+    }
+
+    /**
+     * Link to the shipping and payment page, opened in a popup
+     *
+     * @return string Empty when no page is linked
+     *
+     * @throws PrestaShopException
+     */
+    protected function getShipPayLink()
+    {
+        return $this->remember('ship_pay_link', function () {
+            $idCms = $this->getLegalPageId(static::LEGAL_SHIP_PAY);
+            $cms = $idCms ? $this->getCMSRepository()->i10nFindOneById($idCms, (int) $this->context->language->id, (int) $this->context->shop->id) : null;
+            if (!$cms) {
+                return '';
             }
+            $link = $this->context->link->getCMSLink($cms, $cms->link_rewrite, (bool) Configuration::get('PS_SSL_ENABLED'));
 
-            return $contextualizedContent ? $this->dumpHookDisplayProductPriceBlock($smartyVars) : '';
-        }
+            return $link.(strpos($link, '?') === false ? '?' : '&').'content_only=1';
+        });
+    }
 
-        return '';
+    /**
+     * Whether a combination of the product has another price than the product itself
+     *
+     * @param int $idProduct
+     *
+     * @return bool
+     *
+     * @throws PrestaShopException
+     */
+    protected function hasCombinationPriceImpact($idProduct)
+    {
+        return $this->remember('price_impact_'.(int) $idProduct, function () use ($idProduct) {
+            return (bool) Db::getInstance(_PS_USE_SQL_SLAVE_)->getValue(
+                (new DbQuery())
+                    ->select('1')
+                    ->from('product_attribute_shop')
+                    ->where('id_product = '.(int) $idProduct)
+                    ->where('id_shop = '.(int) $this->context->shop->id)
+                    ->where('price > 0')
+            );
+        });
     }
 
     /**
@@ -1307,12 +1359,12 @@ class Advancedeucompliance extends Module
      */
     protected function dumpHookDisplayProductPriceBlock(array $smartyVars)
     {
-        $this->context->smarty->assign(['smartyVars' => $smartyVars]);
+        // A list shows the same few labels for every product: render each one once per request
+        return $this->remember('price_block_'.md5(json_encode($smartyVars)), function () use ($smartyVars) {
+            $this->context->smarty->assign(['smartyVars' => $smartyVars]);
 
-        $idShop = str_pad(Context::getContext()->shop->id, 3);
-        $idLang = str_pad(Context::getContext()->language->id, 3);
-
-        return $this->display(__FILE__, 'hookDisplayProductPriceBlock.tpl', md5(json_encode($smartyVars).$idShop.$idLang));
+            return $this->display(__FILE__, 'hookDisplayProductPriceBlock.tpl');
+        });
     }
 
     /**
