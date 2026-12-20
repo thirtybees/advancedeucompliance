@@ -35,6 +35,14 @@
         <p>
             {l s='For each type of email, you can define which content you would like to include.' mod='advancedeucompliance'}
         </p>
+        <p>
+            {l s='The texts are sent as PDF files when "%1$s" is enabled under "%2$s".' sprintf=[$label_pdf, $label_features] mod='advancedeucompliance'}
+        </p>
+        {if $multistore}
+            <div class="alert alert-info">
+                {l s='These links are the same for all shops.' mod='advancedeucompliance'}
+            </div>
+        {/if}
         <br/>
         <div class="form-wrapper">
             <table class="table accesses">

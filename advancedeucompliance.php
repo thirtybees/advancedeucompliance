@@ -25,6 +25,7 @@
 
 use AdvancedEUComplianceModule\AeucCMSRoleEmailEntity;
 use AdvancedEUComplianceModule\AeucEmailEntity;
+use AdvancedEUComplianceModule\LegalPdf;
 
 if (!defined('_TB_VERSION_')) {
     exit;
@@ -32,6 +33,7 @@ if (!defined('_TB_VERSION_')) {
 
 require_once __DIR__.'/classes/AeucCMSRoleEmailEntity.php';
 require_once __DIR__.'/classes/AeucEmailEntity.php';
+require_once __DIR__.'/classes/LegalPdf.php';
 
 /**
  * Class Advancedeucompliance
@@ -48,6 +50,11 @@ class Advancedeucompliance extends Module
 
     const LEGAL_SHIP_PAY = 'LEGAL_SHIP_PAY';
     const DEFAULT_PS_PRODUCT_WEIGHT_PRECISION = 2;
+
+    /**
+     * Prefix of the settings that hold the CMS page of a role for one shop or shop group
+     */
+    const SHOP_PAGE_PREFIX = 'AEUC_CMS_';
 
     /**
      * @var bool
@@ -80,6 +87,21 @@ class Advancedeucompliance extends Module
     protected $missingTemplates = [];
 
     /**
+     * @var int|null Shop of the mail that is being sent, null when the core does not tell
+     */
+    protected $mailShopId = null;
+
+    /**
+     * @var bool The legal texts of the mail that is being sent need no further work
+     */
+    protected $legalTextsHandled = false;
+
+    /**
+     * @var array Values that do not change during one request, see remember()
+     */
+    protected $requestCache = [];
+
+    /**
      * Advancedeucompliance constructor.
      *
      * @param Core_Foundation_Database_EntityManager $entityManager
@@ -95,7 +117,7 @@ class Advancedeucompliance extends Module
     ) {
         $this->name = 'advancedeucompliance';
         $this->tab = 'administration';
-        $this->version = '3.2.1';
+        $this->version = '3.3.4';
         $this->author = 'thirty bees';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -123,13 +145,21 @@ class Advancedeucompliance extends Module
      */
     public function install()
     {
+        // The core replaces the translations by its language pack, which can be older than this module
+        $translations = [];
+        foreach ([__DIR__.'/translations/en.php', __DIR__.'/translations/nl.php'] as $file) {
+            $translations[$file] = file_get_contents($file);
+        }
+
         $return = parent::install() &&
+            $this->restoreTranslations($translations) &&
             $this->loadTables() &&
             $this->installHooks() &&
             $this->registerModulesBackwardCompatHook() &&
             $this->registerHook('header') &&
             $this->registerHook('displayProductPriceBlock') &&
             $this->registerHook('overrideTOSDisplay') &&
+            $this->registerHook('actionEmailSendBefore') &&
             $this->registerHook('actionEmailAddAfterContent') &&
             $this->registerHook('advancedPaymentOptions') &&
             $this->registerHook('displayAfterShoppingCartBlock') &&
@@ -140,6 +170,26 @@ class Advancedeucompliance extends Module
         $this->emptyTemplatesCache();
 
         return (bool) $return;
+    }
+
+    /**
+     * Put back the translation files that came with this module. Other languages keep those of the language pack.
+     *
+     * @param string[] $translations File content by path
+     *
+     * @return bool
+     */
+    protected function restoreTranslations(array $translations)
+    {
+        foreach ($translations as $file => $content) {
+            if (file_put_contents($file, $content) === false) {
+                $this->_errors[] = sprintf($this->l('Could not write file %s'), $file);
+
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -174,17 +224,32 @@ class Advancedeucompliance extends Module
             }
         }
 
-        $defaultPathEmail = _PS_MAIL_DIR_.'en'.DIRECTORY_SEPARATOR;
-        // Fill-in aeuc_mail table
-        foreach ($this->emails->getAvailableMails($defaultPathEmail) as $mail) {
-            $newEmail = new AeucEmailEntity();
-            $newEmail->filename = (string) $mail;
-            $newEmail->display_name = $this->emails->getCleanedMailName($mail);
-            $newEmail->save();
-            unset($newEmail);
+        return $this->addMissingMails() && $state;
+    }
+
+    /**
+     * Fill the mail list with every mail template of the core and the themes that is not in it yet
+     *
+     * @return bool
+     *
+     * @throws PrestaShopException
+     */
+    protected function addMissingMails()
+    {
+        $known = array_column(AeucEmailEntity::getAll(), 'filename');
+        $folders = array_merge(glob(_PS_MAIL_DIR_.'*', GLOB_ONLYDIR), glob(_PS_ALL_THEMES_DIR_.'*/mails/*', GLOB_ONLYDIR));
+        $result = true;
+        foreach ($folders as $folder) {
+            foreach (array_diff((array) $this->emails->getAvailableMails($folder), $known) as $mail) {
+                $email = new AeucEmailEntity();
+                $email->filename = (string) $mail;
+                $email->display_name = $this->emails->getCleanedMailName($mail);
+                $result = $email->save() && $result;
+                $known[] = $mail;
+            }
         }
 
-        return $state;
+        return $result;
     }
 
     /**
@@ -295,15 +360,13 @@ class Advancedeucompliance extends Module
         $langs = $langsRepository->findAll();
 
         foreach ($langs as $lang) {
-            $deliveryTimeAvailableValues[(int) $lang->id] = $this->l('Delivery: 1 to 3 weeks');
-            $deliveryTimeOosValues[(int) $lang->id] = $this->l('Delivery: 3 to 6 weeks');
+            $deliveryTimeAvailableValues[(int) $lang->id] = '';
+            $deliveryTimeOosValues[(int) $lang->id] = '';
             $shoppingCartTextBefore[(int) $lang->id] = '';
             $shoppingCartTextAfter[(int) $lang->id] = '';
         }
 
         /* Base settings */
-        $this->processAeucFeatTellAFriend(true);
-        $this->processAeucFeatReorder(true);
         $this->processAeucFeatAdvPaymentApi(false);
         $this->processAeucLabelRevocationTOS(false);
         $this->processAeucLabelRevocationVP(false);
@@ -319,7 +382,8 @@ class Advancedeucompliance extends Module
             (int) Configuration::get('PS_PRODUCT_WEIGHT_PRECISION') :
             Advancedeucompliance::DEFAULT_PS_PRODUCT_WEIGHT_PRECISION;
 
-        return Configuration::updateValue('AEUC_FEAT_TELL_A_FRIEND', false) &&
+        return Configuration::updateValue('AEUC_FEAT_TELL_A_FRIEND', (bool) Module::isEnabled('sendtoafriend')) &&
+            Configuration::updateGlobalValue('AEUC_MAIL_PDF', true) &&
             Configuration::updateValue('AEUC_FEAT_ADV_PAYMENT_API', false) &&
             Configuration::updateValue('AEUC_LABEL_DELIVERY_TIME_AVAILABLE', $deliveryTimeAvailableValues) &&
             Configuration::updateValue('AEUC_LABEL_DELIVERY_TIME_OOS', $deliveryTimeOosValues) &&
@@ -379,6 +443,8 @@ class Advancedeucompliance extends Module
      */
     public function uninstall()
     {
+        LegalPdf::clearCache();
+
         return parent::uninstall() &&
             $this->dropConfig() &&
             $this->uninstallTables();
@@ -405,9 +471,12 @@ class Advancedeucompliance extends Module
             if ($cmsRoleTmp) {
                 $cmsRoleTmp->delete();
             }
+            Configuration::deleteByName(static::SHOP_PAGE_PREFIX.$role);
         }
 
         return Configuration::deleteByName('AEUC_FEAT_TELL_A_FRIEND') &&
+            Configuration::deleteByName('AEUC_MAIL_PDF') &&
+            Configuration::deleteByName('AEUC_MAIL_PDF_COMBINED') &&
             Configuration::deleteByName('AEUC_FEAT_ADV_PAYMENT_API') &&
             Configuration::deleteByName('AEUC_LABEL_DELIVERY_TIME_AVAILABLE') &&
             Configuration::deleteByName('AEUC_LABEL_DELIVERY_TIME_OOS') &&
@@ -468,16 +537,7 @@ class Advancedeucompliance extends Module
     {
         $smartyVars = [];
         if (Configuration::get('AEUC_LABEL_TAX_INC_EXC')) {
-            $customerDefaultGroupId = (int) $this->context->customer->id_default_group;
-            $customerDefaultGroup = new Group($customerDefaultGroupId);
-
-            if ((bool) Configuration::get('PS_TAX') === true && $this->context->country->display_tax_label &&
-                !(Validate::isLoadedObject($customerDefaultGroup) && (bool) $customerDefaultGroup->price_display_method === true)
-            ) {
-                $smartyVars['price']['tax_str_i18n'] = $this->l('Tax included');
-            } else {
-                $smartyVars['price']['tax_str_i18n'] = $this->l('Tax excluded');
-            }
+            $smartyVars['price']['tax_str_i18n'] = $this->getTaxLabel();
         }
 
         if (isset($param['from'])) {
@@ -495,6 +555,168 @@ class Advancedeucompliance extends Module
     }
 
     /**
+     * Attach the legal texts linked to this mail as PDF files
+     *
+     * Runs before the mail content is built: when a PDF fails, hookActionEmailAddAfterContent adds the text to the mail.
+     *
+     * @param array $param Parameters of Mail::Send(), by reference
+     *
+     * @return void
+     *
+     * @throws PrestaShopException
+     */
+    public function hookActionEmailSendBefore($param)
+    {
+        $this->legalTextsHandled = false;
+        $this->mailShopId = (int) $param['idShop'] ?: (int) $this->context->shop->id;
+        $idShopGroup = (int) Shop::getGroupFromShop($this->mailShopId);
+        if (!Configuration::get('AEUC_MAIL_PDF', null, $idShopGroup, $this->mailShopId)) {
+            return;
+        }
+
+        $idLang = (int) $param['idLang'];
+        $files = [];
+        try {
+            $pages = $this->getLegalPagesForMail((string) $param['template'], $idLang, $this->mailShopId);
+            $oneFile = Configuration::get('AEUC_MAIL_PDF_COMBINED', null, $idShopGroup, $this->mailShopId);
+            foreach ($pages ? array_chunk($pages, $oneFile ? count($pages) : 1) : [] as $filePages) {
+                $files[] = [
+                    'content' => LegalPdf::fromPages($filePages, $this->mailShopId, $this->context->smarty),
+                    'name'    => ($filePages[0]->link_rewrite ?: 'legal-'.(int) $filePages[0]->id).'.pdf',
+                    'mime'    => 'application/pdf',
+                ];
+            }
+        } catch (Throwable $e) {
+            trigger_error('Legal text could not be attached as PDF, it is added to the mail text instead: '.$e->getMessage(), E_USER_WARNING);
+
+            return;
+        }
+        $this->legalTextsHandled = true;
+        if (!$files) {
+            return;
+        }
+
+        // The core passes nothing, one file or a list of files
+        $current = $param['fileAttachment'] ?: [];
+        if (!is_array($current) || isset($current['content'])) {
+            $current = [$current];
+        }
+        $param['fileAttachment'] = array_merge(array_values($current), $files);
+    }
+
+    /**
+     * CMS pages that have to go with a mail, the terms first and the withdrawal form last
+     *
+     * @param string $template Mail template name
+     * @param int $idLang
+     * @param int|null $idShop
+     *
+     * @return CMS[] With id_lang set to the language that was found
+     *
+     * @throws PrestaShopException
+     */
+    protected function getLegalPagesForMail($template, $idLang, $idShop)
+    {
+        $idMail = AeucEmailEntity::getMailIdFromTplFilename($template);
+        $idRoles = $idMail ? array_column(AeucCMSRoleEmailEntity::getCMSRoleIdsFromIdMail($idMail), 'id_cms_role') : [];
+        if (!$idRoles) {
+            return [];
+        }
+
+        $idShop = (int) $idShop ?: (int) $this->context->shop->id;
+        $idLangDefault = (int) Configuration::get('PS_LANG_DEFAULT', null, (int) Shop::getGroupFromShop($idShop), $idShop);
+        $cmsRoles = $this->getCMSRoleRepository()->findByIdCmsRole($idRoles);
+        $position = [static::LEGAL_CONDITIONS => -2, static::LEGAL_REVOCATION => -1, static::LEGAL_REVOCATION_FORM => 1];
+        usort($cmsRoles, function ($a, $b) use ($position) {
+            return [$position[$a->name] ?? 0, $a->id] <=> [$position[$b->name] ?? 0, $b->id];
+        });
+        $pages = [];
+        foreach ($cmsRoles as $cmsRole) {
+            $idCms = $this->getLegalPageId($cmsRole->name, $idShop);
+            if (!$idCms) {
+                continue;
+            }
+            foreach (array_unique([$idLang, $idLangDefault]) as $idLangPage) {
+                $page = $this->getCMSRepository()->i10nFindOneById($idCms, $idLangPage, $idShop);
+                if ($page && trim((string) $page->content) !== '') {
+                    $page->id_lang = $idLangPage;
+                    $page->content = $this->replaceShortcodes((string) $page->content, $idLangPage, $idShop);
+                    $pages[$idCms] = $page;
+                    continue 2;
+                }
+            }
+            trigger_error(sprintf('CMS page %d (%s) has no text in shop %d, mail "%s" is sent without it', $idCms, $cmsRole->name, $idShop, $template), E_USER_WARNING);
+        }
+
+        return array_values($pages);
+    }
+
+    /**
+     * Turn the shortcodes that the shop replaces on the CMS page into plain HTML for the mail and the PDF
+     *
+     * [page controller="contact"]text[/page] becomes a link to that page. Any other shortcode with an
+     * opening and closing tag keeps only its text, so the customer never sees the code itself.
+     *
+     * @param string $content
+     * @param int $idLang
+     * @param int $idShop
+     *
+     * @return string
+     *
+     * @throws PrestaShopException
+     */
+    protected function replaceShortcodes($content, $idLang, $idShop)
+    {
+        return preg_replace_callback(
+            '/\[([a-z][a-z0-9_-]*)((?:\s[^\]]*)?)\](.*?)\[\/\1\]/is',
+            function ($match) use ($idLang, $idShop) {
+                $text = $match[3];
+                if (strtolower($match[1]) !== 'page'
+                    || !preg_match('/\bcontroller\s*=\s*(?:&quot;|["\'])?([a-z0-9_-]+)/i', $match[2], $controller)
+                ) {
+                    return $text;
+                }
+                $link = $this->context->link->getPageLink($controller[1], null, (int) $idLang, null, false, (int) $idShop);
+
+                return '<a href="'.htmlspecialchars($link, ENT_QUOTES, 'UTF-8').'">'.$text.'</a>';
+            },
+            $content
+        );
+    }
+
+    /**
+     * CMS page of a role: the page chosen for this shop or its group, or else the page for all shops
+     *
+     * @param string $roleName One of the LEGAL_* constants
+     * @param int|null $idShop Current shop when empty
+     *
+     * @return int 0 when no page is linked
+     *
+     * @throws PrestaShopException
+     */
+    protected function getLegalPageId($roleName, $idShop = null)
+    {
+        $idShop = (int) $idShop ?: (int) $this->context->shop->id;
+        $idCms = (int) Configuration::get(static::SHOP_PAGE_PREFIX.$roleName, null, (int) Shop::getGroupFromShop($idShop), $idShop);
+        if ($idCms) {
+            return $idCms;
+        }
+        $cmsRole = $this->getCMSRoleRepository()->findOneByName($roleName);
+
+        return $cmsRole ? (int) $cmsRole->id_cms : 0;
+    }
+
+    /**
+     * @return bool True when the settings page is opened for one shop or shop group
+     *
+     * @throws PrestaShopException
+     */
+    protected function isShopSpecificContext()
+    {
+        return Shop::isFeatureActive() && Shop::getContext() !== Shop::CONTEXT_ALL;
+    }
+
+    /**
      * @param array $param
      *
      * @throws PrestaShopException
@@ -503,6 +725,9 @@ class Advancedeucompliance extends Module
      */
     public function hookActionEmailAddAfterContent($param)
     {
+        if ($this->legalTextsHandled) {
+            return;
+        }
         if (!isset($param['template']) || !isset($param['template_html']) || !isset($param['template_txt'])) {
             return;
         }
@@ -513,40 +738,13 @@ class Advancedeucompliance extends Module
             $tplName = (string) $tplNameExploded[0];
         }
 
-        $idLang = (int) $param['id_lang'];
-        $mailId = AeucEmailEntity::getMailIdFromTplFilename($tplName);
-        if (!$mailId) {
-            return;
-        }
-
-        $cmsRoleIds = AeucCMSRoleEmailEntity::getCMSRoleIdsFromIdMail($mailId);
-        if (!$cmsRoleIds) {
-            return;
-        }
-
-        $tmpCmsRoleList = [];
-        foreach ($cmsRoleIds as $cmsRoleId) {
-            $tmpCmsRoleList[] = $cmsRoleId['id_cms_role'];
-        }
-
-        $cmsRoleRepository = $this->getCMSRoleRepository();
-        $cmsRoles = $cmsRoleRepository->findByIdCmsRole($tmpCmsRoleList);
-        if (!$cmsRoles) {
-            return;
-        }
-
-        $cmsRepo = $this->getCMSRepository();
         $cmsContents = [];
-
-        foreach ($cmsRoles as $cmsRole) {
-            $cmsPage = $cmsRepo->i10nFindOneById((int) $cmsRole->id_cms, $idLang, $this->context->shop->id);
-
-            if (!isset($cmsPage->content)) {
-                continue;
-            }
-
+        foreach ($this->getLegalPagesForMail($tplName, (int) $param['id_lang'], $this->mailShopId) as $cmsPage) {
             $cmsContents[] = $cmsPage->content;
-            $param['template_txt'] .= strip_tags($cmsPage->content, true);
+            $param['template_txt'] .= strip_tags($cmsPage->content);
+        }
+        if (!$cmsContents) {
+            return;
         }
 
         $this->context->smarty->assign(['cms_contents' => $cmsContents]);
@@ -609,10 +807,6 @@ class Advancedeucompliance extends Module
         if (!$cmsRepository instanceof Core_Business_CMS_CMSRepository) {
             return '';
         }
-        // Check first if LEGAL_REVOCATION CMS Role is set
-        $cmsRoleRepository = $this->getCMSRoleRepository();
-        $cmsPageAssociated = $cmsRoleRepository->findOneByName(Advancedeucompliance::LEGAL_REVOCATION);
-
         // Check if cart has virtual product
         $hasVirtualProduct = Configuration::get('AEUC_LABEL_REVOCATION_VP') && $this->hasCartVirtualProduct($this->context->cart);
         Media::addJsDef(
@@ -631,7 +825,7 @@ class Advancedeucompliance extends Module
 
         // Get IDs of CMS pages required
         $cmsConditionsId = (int) Configuration::get('PS_CONDITIONS_CMS_ID');
-        $cmsRevocationId = (int) $cmsPageAssociated->id_cms;
+        $cmsRevocationId = $this->getLegalPageId(static::LEGAL_REVOCATION);
 
         // Get misc vars
         $idLang = (int) $this->context->language->id;
@@ -738,142 +932,192 @@ class Advancedeucompliance extends Module
             return '';
         }
 
-        $product = $param['product'];
+        // Themes call this hook several times for every product in a list: decide on the settings before
+        // anything is loaded, and load each product, stock and label only once per request
+        $type = (string) $param['type'];
+        $idLang = (int) $this->context->language->id;
+        switch ($type) {
+            case 'before_price':
+                if (!Configuration::get('AEUC_LABEL_COMBINATION_FROM')) {
+                    return '';
+                }
+                break;
+            case 'old_price':
+                if (!Configuration::get('AEUC_LABEL_SPECIFIC_PRICE')) {
+                    return '';
+                }
+                break;
+            case 'price':
+                if (!Configuration::get('AEUC_LABEL_TAX_INC_EXC') && !Configuration::get('AEUC_LABEL_SHIPPING_INC_EXC')) {
+                    return '';
+                }
+                break;
+            case 'weight':
+                if (!Configuration::get('PS_DISPLAY_PRODUCT_WEIGHT') || !isset($param['hook_origin']) || $param['hook_origin'] !== 'product_sheet') {
+                    return '';
+                }
+                break;
+            case 'after_price':
+                if (!Configuration::get('AEUC_LABEL_DELIVERY_TIME_AVAILABLE', $idLang) && !Configuration::get('AEUC_LABEL_DELIVERY_TIME_OOS', $idLang)) {
+                    return '';
+                }
+                break;
+            default:
+                return '';
+        }
 
+        $product = $param['product'];
         if (is_array($product)) {
-            $productRepository = $this->entityManager->getRepository('Product');
-            $product = $productRepository->findOne((int) $product['id_product']);
+            $idProduct = (int) ($product['id_product'] ?? 0);
+            $product = $this->remember('product_'.$idProduct, function () use ($idProduct, $idLang) {
+                return new Product($idProduct, false, $idLang);
+            });
         }
         if (!Validate::isLoadedObject($product)) {
             return '';
         }
-
+        $idProduct = (int) $product->id;
         $smartyVars = [];
 
-        /* Handle Product Combinations label */
-        if ($param['type'] == 'before_price' && (bool) Configuration::get('AEUC_LABEL_COMBINATION_FROM') === true) {
-            if ($product->hasAttributes()) {
-                $needDisplay = false;
-                $combinations = $product->getAttributeCombinations($this->context->language->id);
-                if ($combinations && is_array($combinations)) {
-                    foreach ($combinations as $combination) {
-                        if ((float) $combination['price'] > 0) {
-                            $needDisplay = true;
-                            break;
-                        }
+        switch ($type) {
+            /* "From" label when a combination changes the price */
+            case 'before_price':
+                if (!$this->hasCombinationPriceImpact($idProduct)) {
+                    return '';
+                }
+                $smartyVars['before_price']['from_str_i18n'] = $this->l('From');
+                break;
+
+            /* Specific price label */
+            case 'old_price':
+                $smartyVars['old_price']['before_str_i18n'] = $this->l('Before');
+                break;
+
+            /* Tax incl./excl. and shipping excluded */
+            case 'price':
+                $smartyVars['price'] = [];
+                $needShippingLabel = true;
+                if (Configuration::get('AEUC_LABEL_TAX_INC_EXC')) {
+                    $smartyVars['price']['tax_str_i18n'] = $this->getTaxLabel();
+                    if (isset($param['from']) && $param['from'] == 'blockcart') {
+                        $smartyVars['price']['css_class'] = 'aeuc_tax_label_blockcart';
+                        $needShippingLabel = false;
                     }
-
-                    unset($combinations);
-
-                    if ($needDisplay) {
-                        $smartyVars['before_price'] = [];
-                        $smartyVars['before_price']['from_str_i18n'] = $this->l('From');
-
-                        return $this->dumpHookDisplayProductPriceBlock($smartyVars);
-                    }
                 }
-
-                return '';
-            }
-        }
-
-        /* Handle Specific Price label*/
-        if ($param['type'] == 'old_price' && (bool) Configuration::get('AEUC_LABEL_SPECIFIC_PRICE') === true) {
-            $smartyVars['old_price'] = [];
-            $smartyVars['old_price']['before_str_i18n'] = $this->l('Before');
-
-            return $this->dumpHookDisplayProductPriceBlock($smartyVars);
-        }
-
-        /* Handle taxes  Inc./Exc. and Shipping Inc./Exc.*/
-        if ($param['type'] == 'price') {
-            $smartyVars['price'] = [];
-            $needShippingLabel = true;
-
-            if (Configuration::get('AEUC_LABEL_TAX_INC_EXC')) {
-                $customerDefaultGroupId = (int) $this->context->customer->id_default_group;
-                $customerDefaultGroup = new Group($customerDefaultGroupId);
-
-                if ((bool) Configuration::get('PS_TAX') === true && $this->context->country->display_tax_label &&
-                    !(Validate::isLoadedObject($customerDefaultGroup) && (bool) $customerDefaultGroup->price_display_method === true)
-                ) {
-                    $smartyVars['price']['tax_str_i18n'] = $this->l('Tax included');
-                } else {
-                    $smartyVars['price']['tax_str_i18n'] = $this->l('Tax excluded');
-                }
-
-                if (isset($param['from']) && $param['from'] == 'blockcart') {
-                    $smartyVars['price']['css_class'] = 'aeuc_tax_label_blockcart';
-                    $needShippingLabel = false;
-                }
-            }
-            if ((bool) Configuration::get('AEUC_LABEL_SHIPPING_INC_EXC') === true && $needShippingLabel === true) {
-                if (!$product->is_virtual) {
-
-                    $cmsRoleRepository = $this->getCMSRoleRepository();
-                    $cmsRepository = $this->getCMSRepository();
-
-                    $cmsPageAssociated = $cmsRoleRepository->findOneByName(Advancedeucompliance::LEGAL_SHIP_PAY);
-
-                    if (isset($cmsPageAssociated->id_cms) && $cmsPageAssociated->id_cms != 0) {
-                        $cmsShipPayId = (int) $cmsPageAssociated->id_cms;
-                        $cmsRevocations = $cmsRepository->i10nFindOneById(
-                            $cmsShipPayId,
-                            $this->context->language->id,
-                            $this->context->shop->id
-                        );
-                        $isSslEnabled = (bool) Configuration::get('PS_SSL_ENABLED');
-                        $linkShipPay = $this->context->link->getCMSLink($cmsRevocations, $cmsRevocations->link_rewrite, $isSslEnabled);
-
-                        if (!strpos($linkShipPay, '?')) {
-                            $linkShipPay .= '?content_only=1';
-                        } else {
-                            $linkShipPay .= '&content_only=1';
-                        }
-
-                        $smartyVars['ship'] = [];
+                if ($needShippingLabel && !$product->is_virtual && Configuration::get('AEUC_LABEL_SHIPPING_INC_EXC')) {
+                    $linkShipPay = $this->getShipPayLink();
+                    if ($linkShipPay) {
                         $smartyVars['ship']['link_ship_pay'] = $linkShipPay;
                         $smartyVars['ship']['ship_str_i18n'] = $this->l('Shipping excluded');
                     }
                 }
-            }
+                break;
 
-            return $this->dumpHookDisplayProductPriceBlock($smartyVars);
+            /* Weight on the product page */
+            case 'weight':
+                if (!(float) $product->weight) {
+                    return '';
+                }
+                $roundedWeight = round((float) $product->weight, (int) Configuration::get('PS_PRODUCT_WEIGHT_PRECISION'));
+                $smartyVars['weight']['rounded_weight_str_i18n'] = $roundedWeight.' '.Configuration::get('PS_WEIGHT_UNIT');
+                break;
+
+            /* Estimated delivery time */
+            case 'after_price':
+                if ($product->is_virtual) {
+                    return '';
+                }
+                $isProductAvailable = $this->remember('stock_'.$idProduct, function () use ($idProduct) {
+                    return StockAvailable::getQuantityAvailableByProduct($idProduct) >= 1;
+                });
+                $content = Configuration::get($isProductAvailable ? 'AEUC_LABEL_DELIVERY_TIME_AVAILABLE' : 'AEUC_LABEL_DELIVERY_TIME_OOS', $idLang);
+                if (!$content) {
+                    return '';
+                }
+                $smartyVars['after_price']['delivery_str_i18n'] = $content;
+                break;
         }
 
-        /* Handles product's weight */
-        if ($param['type'] == 'weight' && (bool) Configuration::get('PS_DISPLAY_PRODUCT_WEIGHT') === true &&
-            isset($param['hook_origin']) && $param['hook_origin'] == 'product_sheet'
-        ) {
-            if ((float) $product->weight) {
-                $smartyVars['weight'] = [];
-                $roundedWeight = round((float) $product->weight, Configuration::get('PS_PRODUCT_WEIGHT_PRECISION'));
-                $smartyVars['weight']['rounded_weight_str_i18n'] =
-                    $roundedWeight.' '.Configuration::get('PS_WEIGHT_UNIT');
+        return $this->dumpHookDisplayProductPriceBlock($smartyVars);
+    }
 
-                return $this->dumpHookDisplayProductPriceBlock($smartyVars);
-            }
+    /**
+     * Value that does not change during this request, computed on first use
+     *
+     * @param string $key
+     * @param callable $compute
+     *
+     * @return mixed
+     */
+    protected function remember($key, callable $compute)
+    {
+        if (!array_key_exists($key, $this->requestCache)) {
+            $this->requestCache[$key] = $compute();
         }
 
-        /* Handle Estimated delivery time label */
-        if ($param['type'] == 'after_price' && !$product->is_virtual) {
-            $contextIdLang = $this->context->language->id;
-            $isProductAvailable = StockAvailable::getQuantityAvailableByProduct($product->id) >= 1;
-            $smartyVars['after_price'] = [];
+        return $this->requestCache[$key];
+    }
 
-            if ($isProductAvailable) {
-                $contextualizedContent =
-                    Configuration::get('AEUC_LABEL_DELIVERY_TIME_AVAILABLE', (int) $contextIdLang);
-                $smartyVars['after_price']['delivery_str_i18n'] = $contextualizedContent;
-            } else {
-                $contextualizedContent = Configuration::get('AEUC_LABEL_DELIVERY_TIME_OOS', (int) $contextIdLang);
-                $smartyVars['after_price']['delivery_str_i18n'] = $contextualizedContent;
+    /**
+     * "Tax included" or "Tax excluded" for the visitor
+     *
+     * @return string
+     *
+     * @throws PrestaShopException
+     */
+    protected function getTaxLabel()
+    {
+        return $this->remember('tax_label', function () {
+            $group = new Group((int) $this->context->customer->id_default_group);
+            $taxIncluded = Configuration::get('PS_TAX') && $this->context->country->display_tax_label
+                && !(Validate::isLoadedObject($group) && $group->price_display_method);
+
+            return $taxIncluded ? $this->l('Tax included') : $this->l('Tax excluded');
+        });
+    }
+
+    /**
+     * Link to the shipping and payment page, opened in a popup
+     *
+     * @return string Empty when no page is linked
+     *
+     * @throws PrestaShopException
+     */
+    protected function getShipPayLink()
+    {
+        return $this->remember('ship_pay_link', function () {
+            $idCms = $this->getLegalPageId(static::LEGAL_SHIP_PAY);
+            $cms = $idCms ? $this->getCMSRepository()->i10nFindOneById($idCms, (int) $this->context->language->id, (int) $this->context->shop->id) : null;
+            if (!$cms) {
+                return '';
             }
+            $link = $this->context->link->getCMSLink($cms, $cms->link_rewrite, (bool) Configuration::get('PS_SSL_ENABLED'));
 
-            return $this->dumpHookDisplayProductPriceBlock($smartyVars);
-        }
+            return $link.(strpos($link, '?') === false ? '?' : '&').'content_only=1';
+        });
+    }
 
-        return '';
+    /**
+     * Whether a combination of the product has another price than the product itself
+     *
+     * @param int $idProduct
+     *
+     * @return bool
+     *
+     * @throws PrestaShopException
+     */
+    protected function hasCombinationPriceImpact($idProduct)
+    {
+        return $this->remember('price_impact_'.(int) $idProduct, function () use ($idProduct) {
+            return (bool) Db::getInstance(_PS_USE_SQL_SLAVE_)->getValue(
+                (new DbQuery())
+                    ->select('1')
+                    ->from('product_attribute_shop')
+                    ->where('id_product = '.(int) $idProduct)
+                    ->where('id_shop = '.(int) $this->context->shop->id)
+                    ->where('price > 0')
+            );
+        });
     }
 
     /**
@@ -906,13 +1150,21 @@ class Advancedeucompliance extends Module
         $this->context->smarty->assign('module_dir', $this->_path);
         $this->context->smarty->assign('errors', $this->errors);
         $this->context->controller->addCSS($this->_path.'views/css/configure.css', 'all');
+        // Names of the settings as shown on this page, for the texts that refer to them
+        $this->context->smarty->assign([
+            'label_pages'    => Translate::getModuleTranslation($this, 'Legal content management', 'legal_cms_manager_form'),
+            'label_mails'    => Translate::getModuleTranslation($this, 'Email content inclusion', 'email_attachments_form'),
+            'label_features' => $this->l('Features'),
+            'label_pdf'      => $this->l('Legal texts as PDF attachment'),
+            'label_combined' => $this->l('One PDF for all legal texts'),
+        ]);
         // Render all required form for each 'part'
         $formLabelsManager = $this->renderFormLabelsManager();
         $formFeaturesManager = $this->renderFormFeaturesManager();
         $formLegalContentManager = $this->renderFormLegalContentManager();
         $formEmailAttachmentsManager = $this->renderFormEmailAttachmentsManager();
 
-        return $themeWarning.$successBand.$formLabelsManager.$formFeaturesManager.$formLegalContentManager.$formEmailAttachmentsManager;
+        return $themeWarning.$successBand.$formLabelsManager.$formFeaturesManager.$formLegalContentManager.$formEmailAttachmentsManager.$this->display(__FILE__, 'views/templates/admin/manual.tpl');
     }
 
     /**
@@ -1001,12 +1253,10 @@ class Advancedeucompliance extends Module
     protected function processAeucLabelRevocationTOS($isOptionActive)
     {
         // Check first if LEGAL_REVOCATION CMS Role has been set before doing anything here
-        $cmsRoleRepository = $this->getCMSRoleRepository();
-        $cmsPageAssociated = $cmsRoleRepository->findOneByName(Advancedeucompliance::LEGAL_REVOCATION);
         $cmsRoles = $this->getCMSRoles();
 
         if ($isOptionActive) {
-            if (!$cmsPageAssociated instanceof CMSRole || (int) $cmsPageAssociated->id_cms == 0) {
+            if (!$this->getLegalPageId(static::LEGAL_REVOCATION)) {
                 $this->errors[] =
                     sprintf($this->l('\'Revocation Terms within ToS\' label cannot be activated unless you associate "%s" role with a CMS Page.'), (string) $cmsRoles[Advancedeucompliance::LEGAL_REVOCATION]);
 
@@ -1084,12 +1334,10 @@ class Advancedeucompliance extends Module
     protected function processAeucLabelShippingIncExc($isOptionActive)
     {
         // Check first if LEGAL_SHIP_PAY CMS Role has been set before doing anything here
-        $cmsRoleRepository = $this->getCMSRoleRepository();
-        $cmsPageAssociated = $cmsRoleRepository->findOneByName(Advancedeucompliance::LEGAL_SHIP_PAY);
         $cmsRoles = $this->getCMSRoles();
 
         if ($isOptionActive) {
-            if (!$cmsPageAssociated instanceof CMSRole || (int) $cmsPageAssociated->id_cms === 0) {
+            if (!$this->getLegalPageId(static::LEGAL_SHIP_PAY)) {
                 $this->errors[] =
                     sprintf(
                         $this->l('Shipping fees label cannot be activated unless you associate "%s" role with a CMS Page'),
@@ -1145,12 +1393,12 @@ class Advancedeucompliance extends Module
      */
     protected function dumpHookDisplayProductPriceBlock(array $smartyVars)
     {
-        $this->context->smarty->assign(['smartyVars' => $smartyVars]);
+        // A list shows the same few labels for every product: render each one once per request
+        return $this->remember('price_block_'.md5(json_encode($smartyVars)), function () use ($smartyVars) {
+            $this->context->smarty->assign(['smartyVars' => $smartyVars]);
 
-        $idShop = str_pad(Context::getContext()->shop->id, 3);
-        $idLang = str_pad(Context::getContext()->language->id, 3);
-
-        return $this->display(__FILE__, 'hookDisplayProductPriceBlock.tpl', md5(json_encode($smartyVars).$idShop.$idLang));
+            return $this->display(__FILE__, 'hookDisplayProductPriceBlock.tpl');
+        });
     }
 
     /**
@@ -1356,6 +1604,8 @@ class Advancedeucompliance extends Module
             'AEUC_FEAT_REORDER'         => !Configuration::get('PS_DISALLOW_HISTORY_REORDERING'),
             'AEUC_FEAT_ADV_PAYMENT_API' => Configuration::get('AEUC_FEAT_ADV_PAYMENT_API'),
             'PS_ATCP_SHIPWRAP'          => Configuration::get('PS_ATCP_SHIPWRAP'),
+            'AEUC_MAIL_PDF'             => Configuration::get('AEUC_MAIL_PDF'),
+            'AEUC_MAIL_PDF_COMBINED'    => Configuration::get('AEUC_MAIL_PDF_COMBINED'),
         ];
     }
 
@@ -1730,6 +1980,44 @@ class Advancedeucompliance extends Module
                     ],
                     [
                         'type'    => 'switch',
+                        'label'   => $this->l('Legal texts as PDF attachment'),
+                        'name'    => 'AEUC_MAIL_PDF',
+                        'is_bool' => true,
+                        'desc'    => $this->l('Attach the legal texts to the emails as PDF files. When disabled, the texts are added at the bottom of the email.'),
+                        'values'  => [
+                            [
+                                'id'    => 'active_on',
+                                'value' => true,
+                                'label' => $this->l('Enabled'),
+                            ],
+                            [
+                                'id'    => 'active_off',
+                                'value' => false,
+                                'label' => $this->l('Disabled'),
+                            ],
+                        ],
+                    ],
+                    [
+                        'type'    => 'switch',
+                        'label'   => $this->l('One PDF for all legal texts'),
+                        'name'    => 'AEUC_MAIL_PDF_COMBINED',
+                        'is_bool' => true,
+                        'desc'    => $this->l('Puts all texts of an email in one PDF file, each on a new page and the revocation form last. When disabled, every text is a separate file.'),
+                        'values'  => [
+                            [
+                                'id'    => 'active_on',
+                                'value' => true,
+                                'label' => $this->l('Enabled'),
+                            ],
+                            [
+                                'id'    => 'active_off',
+                                'value' => false,
+                                'label' => $this->l('Disabled'),
+                            ],
+                        ],
+                    ],
+                    [
+                        'type'    => 'switch',
                         'label'   => $this->l('Proportionate tax for shipping and wrapping'),
                         'name'    => 'PS_ATCP_SHIPWRAP',
                         'is_bool' => true,
@@ -1773,10 +2061,11 @@ class Advancedeucompliance extends Module
         $cmsRolesAssoc = [];
         $idLang = (int)Context::getContext()->employee->id_lang;
         $idShop = (int)Context::getContext()->shop->id;
+        $isShopSpecific = $this->isShopSpecificContext();
 
         foreach ($cmsRoles as $cmsRole) {
             $cmsRolesAssoc[(int) $cmsRole->id] = [
-                'id_cms'     => (int) $cmsRole->id_cms,
+                'id_cms'     => (int) ($isShopSpecific ? Configuration::get(static::SHOP_PAGE_PREFIX.$cmsRole->name) : $cmsRole->id_cms),
                 'role_title' => (string) $cmsRolesAeuc[$cmsRole->name],
             ];
         }
@@ -1784,7 +2073,7 @@ class Advancedeucompliance extends Module
         $cmsPages = $cmsRepository->i10nFindAll($idLang, $idShop);
         $fakeObject = new stdClass();
         $fakeObject->id = 0;
-        $fakeObject->meta_title = $this->l('-- Select associated CMS page --');
+        $fakeObject->meta_title = $isShopSpecific ? $this->l('-- Same page as for all shops --') : $this->l('-- Select associated CMS page --');
         $cmsPages[-1] = $fakeObject;
         unset($fakeObject);
 
@@ -1792,6 +2081,7 @@ class Advancedeucompliance extends Module
             [
                 'cms_roles_assoc' => $cmsRolesAssoc,
                 'cms_pages'       => $cmsPages,
+                'shop_specific'   => $isShopSpecific,
                 'form_action'     => $this->context->link->getAdminLink('AdminModules').'&configure='.$this->name,
                 'add_cms_link'    => $this->context->link->getAdminLink('AdminCmsContent'),
             ]
@@ -1810,7 +2100,15 @@ class Advancedeucompliance extends Module
     {
         $cmsRolesAeuc = $this->getCMSRoles();
         $cmsRoleRepository = $this->getCMSRoleRepository();
-        $cmsRolesAssociated = $cmsRoleRepository->getCMSRolesAssociated();
+        if (!$this->addMissingMails()) {
+            $this->errors[] = $this->l('The list of emails could not be updated.');
+        }
+        $cmsRolesAssociated = [];
+        foreach ($cmsRoleRepository->findByName(array_keys($cmsRolesAeuc)) as $role) {
+            if ($role->id_cms || $this->hasShopPage($role->name)) {
+                $cmsRolesAssociated[] = $role;
+            }
+        }
         $legalOptions = [];
         $cleanedMailsNames = [];
 
@@ -1832,12 +2130,16 @@ class Advancedeucompliance extends Module
         foreach (AeucEmailEntity::getAll() as $email) {
             $cleanedMailsNames[] = $email;
         }
+        usort($cleanedMailsNames, function ($a, $b) {
+            return strcasecmp($a['display_name'], $b['display_name']);
+        });
 
         $this->context->smarty->assign(
             [
                 'has_assoc'       => $cmsRolesAssociated,
                 'mails_available' => $cleanedMailsNames,
                 'legal_options'   => $legalOptions,
+                'multistore'      => Shop::isFeatureActive(),
                 'form_action'     => $this->context->link->getAdminLink('AdminModules').'&configure='.$this->name,
             ]
         );
@@ -1846,6 +2148,24 @@ class Advancedeucompliance extends Module
         $this->context->controller->addJS(($this->_path).'views/js/email_attachement.js');
 
         return $this->display(__FILE__, 'views/templates/admin/email_attachments_form.tpl');
+    }
+
+    /**
+     * @param string $roleName One of the LEGAL_* constants
+     *
+     * @return bool True when at least one shop or shop group has its own page for this role
+     *
+     * @throws PrestaShopException
+     */
+    protected function hasShopPage($roleName)
+    {
+        return (bool) Db::getInstance()->getValue(
+            (new DbQuery())
+                ->select('COUNT(*)')
+                ->from('configuration')
+                ->where('`name` = \''.pSQL(static::SHOP_PAGE_PREFIX.$roleName).'\'')
+                ->where('`value` > 0')
+        );
     }
 
     /**
@@ -1872,7 +2192,10 @@ class Advancedeucompliance extends Module
     {
         $jsonAttachAssoc = json_decode(Tools::getValue('emails_attach_assoc'));
 
-        if (!$jsonAttachAssoc) {
+        // An empty list is valid: it removes the last link
+        if (!is_array($jsonAttachAssoc)) {
+            $this->errors[] = $this->l('Failed to associate CMS content with an email template.');
+
             return;
         }
 
@@ -1900,6 +2223,30 @@ class Advancedeucompliance extends Module
 
     /**
      * @param bool $isOptionActive
+     *
+     * @return void
+     *
+     * @throws PrestaShopException
+     */
+    protected function processAeucMailPdf($isOptionActive)
+    {
+        Configuration::updateValue('AEUC_MAIL_PDF', (bool) $isOptionActive);
+    }
+
+    /**
+     * @param bool $isOptionActive
+     *
+     * @return void
+     *
+     * @throws PrestaShopException
+     */
+    protected function processAeucMailPdfCombined($isOptionActive)
+    {
+        Configuration::updateValue('AEUC_MAIL_PDF_COMBINED', (bool) $isOptionActive);
+    }
+
+    /**
+     * @param bool $isOptionActive
      * @throws PrestaShopException
      */
     protected function processPsAtcpShipWrap($isOptionActive)
@@ -1922,6 +2269,10 @@ class Advancedeucompliance extends Module
                 $explodedKeyName = explode('_', $keyName);
                 /** @var CMSRole $cmsRole */
                 $cmsRole = $cmsRoleRepository->findOne((int) $explodedKeyName[1]);
+                if ($this->isShopSpecificContext()) {
+                    Configuration::updateValue(static::SHOP_PAGE_PREFIX.$cmsRole->name, (int) $assocCmsId);
+                    continue;
+                }
                 $cmsRole->id_cms = (int) $assocCmsId;
                 $cmsRole->update();
             }
