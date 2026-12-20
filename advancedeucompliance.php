@@ -117,7 +117,7 @@ class Advancedeucompliance extends Module
     ) {
         $this->name = 'advancedeucompliance';
         $this->tab = 'administration';
-        $this->version = '3.3.3';
+        $this->version = '3.3.4';
         $this->author = 'thirty bees';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -640,6 +640,7 @@ class Advancedeucompliance extends Module
                 $page = $this->getCMSRepository()->i10nFindOneById($idCms, $idLangPage, $idShop);
                 if ($page && trim((string) $page->content) !== '') {
                     $page->id_lang = $idLangPage;
+                    $page->content = $this->replaceShortcodes((string) $page->content, $idLangPage, $idShop);
                     $pages[$idCms] = $page;
                     continue 2;
                 }
@@ -648,6 +649,39 @@ class Advancedeucompliance extends Module
         }
 
         return array_values($pages);
+    }
+
+    /**
+     * Turn the shortcodes that the shop replaces on the CMS page into plain HTML for the mail and the PDF
+     *
+     * [page controller="contact"]text[/page] becomes a link to that page. Any other shortcode with an
+     * opening and closing tag keeps only its text, so the customer never sees the code itself.
+     *
+     * @param string $content
+     * @param int $idLang
+     * @param int $idShop
+     *
+     * @return string
+     *
+     * @throws PrestaShopException
+     */
+    protected function replaceShortcodes($content, $idLang, $idShop)
+    {
+        return preg_replace_callback(
+            '/\[([a-z][a-z0-9_-]*)((?:\s[^\]]*)?)\](.*?)\[\/\1\]/is',
+            function ($match) use ($idLang, $idShop) {
+                $text = $match[3];
+                if (strtolower($match[1]) !== 'page'
+                    || !preg_match('/\bcontroller\s*=\s*(?:&quot;|["\'])?([a-z0-9_-]+)/i', $match[2], $controller)
+                ) {
+                    return $text;
+                }
+                $link = $this->context->link->getPageLink($controller[1], null, (int) $idLang, null, false, (int) $idShop);
+
+                return '<a href="'.htmlspecialchars($link, ENT_QUOTES, 'UTF-8').'">'.$text.'</a>';
+            },
+            $content
+        );
     }
 
     /**

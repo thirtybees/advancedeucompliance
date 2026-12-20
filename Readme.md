@@ -17,6 +17,8 @@ The full manual is at the bottom of the module settings page.
 - Each linked page is attached as its own PDF file, next to the invoice if there is one. "One PDF for all legal texts"
   puts them in one file instead: the terms first, the revocation form last, each on a new page.
 - The PDF uses the shop and language of the email, with the invoice logo or shop logo. Images in the page are left out.
+- Shortcodes are replaced: `[page controller="contact"]text[/page]` becomes a link to that page, any other
+  `[code]text[/code]` keeps only its text.
 - A PDF is made once and kept in `cache/advancedeucompliance/`. It is made again when the text, the logo or the shop
   name changes, so the order confirmation does not wait for it. Files not used for 30 days are removed.
 - An empty page falls back to the default language of the shop. When there is no text at all, a warning is logged.
